@@ -166,5 +166,54 @@ test('docs/SUPABASE_SETUP.md exists', () => {
   assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'SUPABASE_SETUP.md')));
 });
 
+console.log('\n[4] Demo seed data matches original PROVIDERS array (logic only)');
+
+const VALID_CATS = ['Cleaning', 'Cooking', 'Childcare', 'Elderly Care', 'Tutoring', 'Beauty', 'Yoga'];
+
+test('seed restores all 30 original providers/services', () => {
+  const origHtml = fs.readFileSync(path.join(__dirname, 'original_index.html'), 'utf8');
+  const arrMatch = origHtml.match(/const PROVIDERS = (\[[\s\S]*?\]);/);
+  assert.ok(arrMatch, 'PROVIDERS array not found in original_index.html');
+  const providers = eval('(' + arrMatch[1] + ')');
+  const seed = fs.readFileSync(path.join(ROOT, 'supabase', 'seed_demo_data.sql'), 'utf8');
+  const serviceRows = seed.match(/\('c0000000-0000-4000-8000-\d{12}'/g) || [];
+  assert.strictEqual(serviceRows.length, providers.length, `seed has ${serviceRows.length} services, original has ${providers.length}`);
+  assert.strictEqual(providers.length, 30);
+});
+
+test('every seeded service category is one of the 7 valid categories', () => {
+  const origHtml = fs.readFileSync(path.join(__dirname, 'original_index.html'), 'utf8');
+  const providers = eval('(' + origHtml.match(/const PROVIDERS = (\[[\s\S]*?\]);/)[1] + ')');
+  providers.forEach(p => assert.ok(VALID_CATS.includes(p.cat), `invalid category: ${p.cat}`));
+  const seed = fs.readFileSync(path.join(ROOT, 'supabase', 'seed_demo_data.sql'), 'utf8');
+  const insertBlock = seed.slice(seed.indexOf('INSERT INTO public.services'), seed.indexOf('ON CONFLICT (id) DO NOTHING;', seed.indexOf('INSERT INTO public.services')));
+  VALID_CATS.forEach(c => {
+    assert.ok(insertBlock.includes(`'${c}'`), `category ${c} missing from seed`);
+  });
+});
+
+test('seed is idempotent and replica-wrapped for bookings/reviews', () => {
+  const seed = fs.readFileSync(path.join(ROOT, 'supabase', 'seed_demo_data.sql'), 'utf8');
+  assert.ok(seed.includes('ON CONFLICT (id) DO NOTHING'));
+  assert.ok(seed.includes('SET LOCAL session_replication_role = replica'));
+  assert.ok((seed.match(/BEGIN;/g) || []).length >= 2 && (seed.match(/COMMIT;/g) || []).length >= 2);
+});
+
+test('cleanup script removes exactly the seeded UUIDs', () => {
+  const cleanup = fs.readFileSync(path.join(ROOT, 'supabase', 'remove_demo_data.sql'), 'utf8');
+  for (const p of ['a0000000', 'b0000000', 'c0000000', 'd0000000', 'e0000000']) {
+    assert.ok(cleanup.includes(p), `cleanup missing prefix ${p}`);
+  }
+});
+
+test('grants.sql exists and matches real table names', () => {
+  const grants = fs.readFileSync(path.join(ROOT, 'supabase', 'grants.sql'), 'utf8');
+  for (const t of ['services', 'profiles', 'bookings', 'reviews', 'provider_rating_stats']) {
+    assert.ok(grants.includes(t), `grants.sql missing ${t}`);
+  }
+  const complete = fs.readFileSync(path.join(ROOT, 'supabase', 'complete_setup.sql'), 'utf8');
+  assert.ok(complete.includes('GRANT SELECT ON public.services'), 'complete_setup.sql missing grants section');
+});
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);

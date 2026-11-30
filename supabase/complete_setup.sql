@@ -549,3 +549,22 @@ CREATE POLICY "Public can view reviewer names"
       WHERE reviews.customer_id = profiles.id
     )
   );
+
+
+-- =============================================================
+-- SECTION 6: TABLE GRANTS (fixes "permission denied" errors)
+-- RLS still controls row visibility — these grants only give
+-- the anon/authenticated roles permission to touch the tables.
+-- =============================================================
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+
+GRANT SELECT ON public.services, public.profiles, public.reviews TO anon, authenticated;
+GRANT SELECT ON public.provider_rating_stats TO anon, authenticated;
+
+GRANT INSERT, UPDATE, DELETE ON public.services TO authenticated;
+GRANT INSERT, UPDATE ON public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.bookings TO authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.reviews TO authenticated;
+
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;

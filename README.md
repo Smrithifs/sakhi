@@ -118,6 +118,8 @@ If you prefer running individual scripts in sequence, execute them in this exact
 4. `supabase/reviews.sql` (Creates reviews table, review validation triggers, and rating views)
 5. `supabase/task6_updates.sql` (Payment columns, payment-status index, updated booking update trigger)
 6. `supabase/task7_updates.sql` (`is_verified` column, locked profile update policy, slot-conflict unique index)
+7. `supabase/grants.sql` (Table `GRANT`s — fixes "permission denied" errors; already included in `complete_setup.sql`)
+8. `supabase/seed_demo_data.sql` *(optional, demo only)* — restores the original 30 services plus demo provider/customer accounts, bookings and reviews
 
 > ⚠️ If your database already has pending/confirmed bookings that share the same
 > provider + date + time slot, the Task 7 index will fail until you resolve the
@@ -138,12 +140,17 @@ Once the database schema is in place:
 
 ### Demo Logins
 
+If you ran `supabase/seed_demo_data.sql`, these demo accounts already exist
+(**demo-only credentials — never reuse in production**):
+
 | Role | Email | Password |
 |---|---|---|
-| Customer | `customer@example.com` | *(fill in)* |
-| Provider | `provider@example.com` | *(fill in)* |
+| Provider | `demo.provider1@sakhi.demo` … `demo.provider30@sakhi.demo` | `Demo@12345` |
+| Customer | `demo.customer1@sakhi.demo` … `demo.customer3@sakhi.demo` | `Demo@12345` |
 
-> Demo accounts are created through the app signup (see `docs/SUPABASE_SETUP.md` Step 4). Fill in the real credentials here before sharing.
+To remove all demo data later, run `supabase/remove_demo_data.sql` in the
+SQL Editor. To sign up your own accounts instead, use **Sign In → Create
+one** in the app (see `docs/SUPABASE_SETUP.md` Step 4).
 
 ---
 

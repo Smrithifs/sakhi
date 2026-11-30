@@ -1,6 +1,12 @@
 -- =============================================================
 -- Sakhi — Sample Services Data Setup
 -- =============================================================
+-- ⚠️  SUPERSEDED: for a populated demo database prefer
+--     supabase/seed_demo_data.sql, which creates demo provider
+--     and customer accounts plus services, bookings and reviews
+--     in one run. This file still works if you only want to add
+--     listings under your own provider account.
+-- =============================================================
 -- INSTRUCTIONS:
 -- 1. Create a Provider account first:
 --    - Go to the Sakhi website and click "Sign In" -> "Create one".

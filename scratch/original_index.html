@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sakhi — Your Trusted Helper Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #c2185b;
+  --primary-light: #f48fb1;
+  --primary-dark: #880e4f;
+  --accent: #ff6f00;
+  --accent2: #00897b;
+  --bg: #fff8f5;
+  --surface: #ffffff;
+  --text: #1a0a0e;
+  --text-muted: #7c4d5a;
+  --border: #f3d0dc;
+  --sidebar-w: 270px;
+  --nav-h: 64px;
+  --bottom-nav-h: 68px;
+  --card-radius: 20px;
+  --shadow: 0 4px 24px rgba(194,24,91,0.10);
+  --shadow-lg: 0 12px 48px rgba(194,24,91,0.18);
+  --transition: 0.22s cubic-bezier(.4,0,.2,1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ========== SIDEBAR ========== */
+.sidebar {
+  position: fixed; top: 0; left: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: linear-gradient(160deg, #fff0f6 0%, #ffe4f0 60%, #fff8f5 100%);
+  border-right: 1.5px solid var(--border);
+  display: flex; flex-direction: column;
+  z-index: 100;
+  overflow-y: auto;
+  box-shadow: 2px 0 24px rgba(194,24,91,0.07);
+  transition: transform var(--transition);
+}
+
+.sidebar-logo {
+  padding: 28px 22px 18px;
+  display: flex; align-items: center; gap: 12px;
+}
+.sidebar-logo .logo-icon {
+  width: 44px; height: 44px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; color: #fff; flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(194,24,91,0.35);
+}
+.sidebar-logo .logo-text {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px; font-weight: 900;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+.sidebar-logo .logo-sub {
+  font-size: 10px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.8px; text-transform: uppercase; margin-top: -2px;
+}
+
+/* Search */
+.sidebar-search {
+  padding: 0 16px 16px;
+}
+.search-wrap {
+  display: flex; align-items: center;
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: 14px; padding: 0 14px; gap: 8px;
+  box-shadow: 0 2px 8px rgba(194,24,91,0.06);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.search-wrap:focus-within {
+  border-color: var(--primary); box-shadow: 0 0 0 3px rgba(194,24,91,0.12);
+}
+.search-wrap input {
+  border: none; outline: none; background: transparent;
+  padding: 11px 0; font-size: 14px; color: var(--text); width: 100%;
+  font-family: 'DM Sans', sans-serif;
+}
+.search-wrap input::placeholder { color: #bfaab2; }
+.search-icon { color: var(--primary); font-size: 16px; flex-shrink: 0; }
+.search-category-btn {
+  background: var(--primary); color: #fff; border: none;
+  border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 600;
+  cursor: pointer; white-space: nowrap; letter-spacing: 0.3px;
+  font-family: 'DM Sans', sans-serif;
+  transition: background var(--transition);
+}
+.search-category-btn:hover { background: var(--primary-dark); }
+
+/* Nav */
+.sidebar-nav { padding: 0 12px 8px; }
+.nav-section-title {
+  font-size: 10px; font-weight: 700; color: var(--text-muted);
+  letter-spacing: 1.2px; text-transform: uppercase;
+  padding: 10px 10px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 12px; border-radius: 12px;
+  cursor: pointer; font-size: 14px; font-weight: 500;
+  color: var(--text-muted); transition: all var(--transition);
+  margin-bottom: 2px;
+}
+.nav-item:hover { background: rgba(194,24,91,0.07); color: var(--primary); }
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(194,24,91,0.13), rgba(255,111,0,0.07));
+  color: var(--primary); font-weight: 600;
+}
+.nav-item .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+.nav-badge {
+  margin-left: auto; background: var(--primary); color: #fff;
+  font-size: 10px; font-weight: 700; border-radius: 20px;
+  padding: 2px 7px; min-width: 20px; text-align: center;
+}
+
+/* Categories */
+.sidebar-categories { padding: 0 12px 8px; }
+.category-chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 11px;
+  cursor: pointer; font-size: 13px; font-weight: 500;
+  color: var(--text-muted); transition: all var(--transition);
+  margin-bottom: 1px;
+}
+.category-chip:hover { background: rgba(194,24,91,0.07); color: var(--primary); }
+.category-chip.active { background: rgba(194,24,91,0.12); color: var(--primary); font-weight: 600; }
+.cat-emoji { font-size: 16px; width: 22px; text-align: center; }
+.cat-count {
+  margin-left: auto; font-size: 11px; color: var(--text-muted);
+  background: rgba(194,24,91,0.08); border-radius: 20px; padding: 1px 7px;
+}
+
+/* Language Switcher */
+.lang-switcher {
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  margin-top: 4px;
+}
+.lang-title { font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+.lang-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.lang-btn {
+  padding: 5px 10px; border-radius: 8px; border: 1.5px solid var(--border);
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  background: #fff; color: var(--text-muted);
+  transition: all var(--transition); font-family: 'DM Sans', sans-serif;
+}
+.lang-btn:hover { border-color: var(--primary); color: var(--primary); }
+.lang-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+
+/* Profile */
+.sidebar-profile {
+  margin: 8px 12px 16px;
+  background: linear-gradient(135deg, #fff0f6, #ffe4f0);
+  border: 1.5px solid var(--border); border-radius: 16px;
+  padding: 14px; display: flex; align-items: center; gap: 12px;
+  cursor: pointer; transition: all var(--transition);
+}
+.sidebar-profile:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+.profile-avatar {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(194,24,91,0.3);
+}
+.profile-name { font-size: 14px; font-weight: 700; color: var(--text); }
+.profile-badge { font-size: 11px; color: var(--primary); font-weight: 500; margin-top: 1px; }
+.profile-arrow { margin-left: auto; color: var(--text-muted); font-size: 14px; }
+
+/* ========== MAIN CONTENT ========== */
+.main {
+  margin-left: var(--sidebar-w);
+  min-height: 100vh;
+  transition: margin var(--transition);
+}
+
+/* Top Nav (mobile) */
+.top-nav {
+  display: none;
+  position: fixed; top: 0; left: 0; right: 0;
+  height: var(--nav-h); background: #fff;
+  border-bottom: 1.5px solid var(--border);
+  align-items: center; padding: 0 16px; gap: 12px;
+  z-index: 90; box-shadow: 0 2px 12px rgba(194,24,91,0.07);
+}
+.top-nav .logo-text {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 900;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.top-search {
+  flex: 1; display: flex; align-items: center;
+  background: var(--bg); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 0 12px; gap: 8px;
+}
+.top-search input {
+  border: none; outline: none; background: transparent;
+  padding: 9px 0; font-size: 13px; width: 100%;
+  font-family: 'DM Sans', sans-serif;
+}
+.top-search input::placeholder { color: #bfaab2; }
+.icon-btn {
+  background: none; border: none; cursor: pointer;
+  font-size: 20px; padding: 6px; color: var(--text-muted);
+  position: relative;
+}
+.icon-btn .badge {
+  position: absolute; top: 2px; right: 2px;
+  width: 14px; height: 14px; background: var(--primary);
+  border-radius: 50%; font-size: 8px; color: #fff;
+  display: flex; align-items: center; justify-content: center; font-weight: 700;
+}
+
+/* Bottom Nav (mobile) */
+.bottom-nav {
+  display: none;
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: var(--bottom-nav-h);
+  background: #fff; border-top: 1.5px solid var(--border);
+  z-index: 90; box-shadow: 0 -4px 20px rgba(194,24,91,0.08);
+}
+.bottom-nav-inner {
+  display: flex; height: 100%;
+}
+.bottom-nav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; gap: 3px; color: var(--text-muted);
+  font-size: 10px; font-weight: 500; transition: color var(--transition);
+  position: relative;
+}
+.bottom-nav-item .bni-icon { font-size: 20px; }
+.bottom-nav-item.active { color: var(--primary); }
+.bottom-nav-item.active .bni-icon { transform: scale(1.1); }
+.bottom-nav-item .bni-badge {
+  position: absolute; top: 8px; right: calc(50% - 18px);
+  width: 16px; height: 16px; background: var(--primary);
+  border-radius: 50%; font-size: 9px; color: #fff;
+  display: flex; align-items: center; justify-content: center; font-weight: 700;
+}
+
+/* ========== PAGES ========== */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ========== HERO ========== */
+.hero {
+  background: linear-gradient(135deg, #880e4f 0%, #c2185b 40%, #ff6f00 100%);
+  padding: 52px 36px 40px;
+  position: relative; overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; top: -60px; right: -60px;
+  width: 300px; height: 300px;
+  background: rgba(255,255,255,0.06); border-radius: 50%;
+}
+.hero::after {
+  content: '';
+  position: absolute; bottom: -80px; left: 30%;
+  width: 200px; height: 200px;
+  background: rgba(255,255,255,0.04); border-radius: 50%;
+}
+.hero-eyebrow {
+  font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.7);
+  letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px;
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(26px, 4vw, 48px);
+  font-weight: 900; color: #fff; line-height: 1.15;
+  margin-bottom: 14px; max-width: 560px;
+}
+.hero h1 span { color: #ffd54f; }
+.hero p {
+  font-size: 15px; color: rgba(255,255,255,0.82);
+  max-width: 480px; margin-bottom: 28px; line-height: 1.6;
+}
+.hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-primary {
+  background: #fff; color: var(--primary);
+  padding: 13px 26px; border-radius: 14px; border: none;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  transition: all var(--transition); display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+.btn-outline {
+  background: rgba(255,255,255,0.15); color: #fff;
+  border: 2px solid rgba(255,255,255,0.4);
+  padding: 13px 26px; border-radius: 14px;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  backdrop-filter: blur(8px);
+  transition: all var(--transition); display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-outline:hover { background: rgba(255,255,255,0.25); }
+
+/* Stats Strip */
+.stats-strip {
+  display: flex; background: #fff;
+  border-bottom: 1.5px solid var(--border);
+  overflow-x: auto;
+}
+.stat-item {
+  flex: 1; min-width: 120px; padding: 18px 20px;
+  text-align: center; border-right: 1px solid var(--border);
+}
+.stat-item:last-child { border-right: none; }
+.stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 900; color: var(--primary);
+}
+.stat-label { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+
+/* Section */
+.section { padding: 32px 28px; }
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 800; color: var(--text);
+}
+.section-title span { color: var(--primary); }
+.see-all {
+  color: var(--primary); font-size: 13px; font-weight: 600;
+  cursor: pointer; display: flex; align-items: center; gap: 4px;
+  background: none; border: none; font-family: 'DM Sans', sans-serif;
+  text-decoration: none;
+}
+.see-all:hover { text-decoration: underline; }
+
+/* Filter Bar */
+.filter-bar {
+  display: flex; gap: 8px; padding: 0 28px 20px;
+  overflow-x: auto; scrollbar-width: none;
+}
+.filter-bar::-webkit-scrollbar { display: none; }
+.filter-chip {
+  padding: 8px 16px; border-radius: 100px;
+  border: 1.5px solid var(--border); background: #fff;
+  font-size: 13px; font-weight: 500; color: var(--text-muted);
+  cursor: pointer; white-space: nowrap;
+  transition: all var(--transition); font-family: 'DM Sans', sans-serif;
+  display: flex; align-items: center; gap: 6px;
+}
+.filter-chip:hover { border-color: var(--primary); color: var(--primary); }
+.filter-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* Provider Grid */
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+/* Provider Card */
+.provider-card {
+  background: #fff; border-radius: var(--card-radius);
+  border: 1.5px solid var(--border);
+  overflow: hidden; cursor: pointer;
+  transition: all var(--transition);
+  box-shadow: 0 2px 12px rgba(194,24,91,0.05);
+}
+.provider-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--primary-light);
+}
+.card-avatar-wrap {
+  height: 130px; position: relative;
+  display: flex; align-items: center; justify-content: center;
+}
+.card-avatar {
+  font-size: 64px; line-height: 1;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.15));
+  position: relative; z-index: 1;
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.card-avatar-wrap .verified-badge {
+  position: absolute; top: 10px; right: 10px;
+  background: #fff; border-radius: 20px; padding: 3px 8px;
+  font-size: 10px; font-weight: 700; color: var(--accent2);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12); display: flex; align-items: center; gap: 3px;
+}
+.card-body { padding: 14px 16px 16px; }
+.card-name { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.card-role { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+.card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.card-rating { display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; color: #f57f17; }
+.card-price {
+  margin-left: auto; font-size: 13px; font-weight: 700; color: var(--primary);
+}
+.card-tags { display: flex; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
+.card-tag {
+  background: rgba(194,24,91,0.08); color: var(--primary);
+  font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 100px;
+}
+.card-btn {
+  width: 100%; margin-top: 12px; padding: 10px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  color: #fff; border: none; border-radius: 12px;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: opacity var(--transition);
+}
+.card-btn:hover { opacity: 0.88; }
+
+/* ========== DETAIL PAGE ========== */
+.detail-back {
+  display: flex; align-items: center; gap: 8px;
+  cursor: pointer; color: var(--primary); font-size: 14px; font-weight: 600;
+  padding: 20px 28px 0;
+  background: none; border: none; font-family: 'DM Sans', sans-serif;
+}
+.detail-back:hover { text-decoration: underline; }
+.detail-layout {
+  display: grid; grid-template-columns: 1fr 360px; gap: 28px;
+  padding: 20px 28px 40px;
+}
+.detail-hero {
+  border-radius: var(--card-radius); overflow: hidden;
+  height: 240px; display: flex; align-items: center; justify-content: center;
+  position: relative; margin-bottom: 22px;
+}
+.detail-avatar { font-size: 110px; filter: drop-shadow(0 8px 20px rgba(0,0,0,0.18)); }
+.detail-info h2 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 800; margin-bottom: 4px; }
+.detail-info .d-role { font-size: 15px; color: var(--text-muted); margin-bottom: 12px; }
+.detail-stats { display: flex; gap: 20px; margin-bottom: 18px; flex-wrap: wrap; }
+.d-stat { text-align: center; }
+.d-stat-num { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 800; color: var(--primary); }
+.d-stat-lbl { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+.detail-about { font-size: 14px; color: var(--text-muted); line-height: 1.7; margin-bottom: 20px; }
+.detail-skills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.detail-skill {
+  background: rgba(194,24,91,0.08); color: var(--primary);
+  font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 100px;
+}
+
+/* Booking Card */
+.booking-card {
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: var(--card-radius); padding: 24px;
+  position: sticky; top: 20px; box-shadow: var(--shadow);
+}
+.booking-card h3 { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.booking-price { font-size: 28px; font-weight: 800; color: var(--primary); margin-bottom: 20px; }
+.booking-price span { font-size: 14px; color: var(--text-muted); font-weight: 400; }
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+.form-input {
+  width: 100%; padding: 11px 14px; border: 1.5px solid var(--border);
+  border-radius: 12px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+  outline: none; color: var(--text); background: var(--bg);
+  transition: border-color var(--transition);
+}
+.form-input:focus { border-color: var(--primary); }
+.book-btn {
+  width: 100%; padding: 14px; border: none; border-radius: 14px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; margin-top: 8px;
+  box-shadow: 0 4px 16px rgba(194,24,91,0.3);
+  transition: all var(--transition);
+}
+.book-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(194,24,91,0.4); }
+.add-cart-btn {
+  width: 100%; padding: 12px; border: 2px solid var(--primary);
+  border-radius: 14px; background: transparent; color: var(--primary);
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; margin-top: 8px;
+  transition: all var(--transition);
+}
+.add-cart-btn:hover { background: rgba(194,24,91,0.06); }
+
+/* Reviews */
+.reviews-section { margin-top: 28px; }
+.review-card {
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
+}
+.review-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.review-avatar { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.review-name { font-weight: 700; font-size: 14px; }
+.review-stars { font-size: 12px; color: #f57f17; }
+.review-text { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+/* ========== CART ========== */
+.cart-section { padding: 28px; }
+.cart-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 800; margin-bottom: 24px; }
+.cart-layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+.cart-item {
+  display: flex; align-items: center; gap: 16px;
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: var(--card-radius); padding: 16px 20px; margin-bottom: 12px;
+}
+.cart-item-avatar { font-size: 36px; width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cart-item-name { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+.cart-item-role { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.cart-item-price { font-size: 16px; font-weight: 800; color: var(--primary); }
+.cart-remove { margin-left: auto; background: none; border: none; cursor: pointer; font-size: 18px; color: #e57373; padding: 4px; }
+.cart-remove:hover { color: #c62828; }
+.cart-summary {
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: var(--card-radius); padding: 24px;
+  position: sticky; top: 20px;
+}
+.cart-summary h3 { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; margin-bottom: 18px; }
+.summary-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 10px; color: var(--text-muted); }
+.summary-row.total { font-size: 18px; font-weight: 800; color: var(--text); border-top: 1px solid var(--border); padding-top: 14px; margin-top: 6px; }
+.checkout-btn {
+  width: 100%; padding: 14px; border: none; border-radius: 14px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; margin-top: 18px;
+  box-shadow: 0 4px 16px rgba(194,24,91,0.3);
+  transition: all var(--transition);
+}
+.checkout-btn:hover { transform: translateY(-2px); }
+
+/* ========== CHECKOUT / PAYMENT ========== */
+.checkout-section { padding: 28px; max-width: 700px; margin: 0 auto; }
+.step-indicator { display: flex; align-items: center; gap: 0; margin-bottom: 32px; }
+.step {
+  display: flex; flex-direction: column; align-items: center; flex: 1;
+  position: relative;
+}
+.step-num {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--border); color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; position: relative; z-index: 1;
+  transition: all var(--transition);
+}
+.step.active .step-num, .step.done .step-num {
+  background: var(--primary); color: #fff;
+}
+.step-label { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-top: 5px; white-space: nowrap; }
+.step.active .step-label { color: var(--primary); }
+.step-line {
+  position: absolute; top: 18px; left: calc(50% + 18px);
+  right: calc(-50% + 18px); height: 2px;
+  background: var(--border); z-index: 0;
+}
+.step.done .step-line { background: var(--primary); }
+.step:last-child .step-line { display: none; }
+.payment-form { background: #fff; border: 1.5px solid var(--border); border-radius: var(--card-radius); padding: 28px; }
+.payment-form h3 { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.payment-method-grid { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+.payment-method-btn {
+  flex: 1; min-width: 80px; padding: 12px 10px;
+  border: 2px solid var(--border); border-radius: 12px;
+  background: #fff; cursor: pointer; font-size: 22px;
+  text-align: center; font-family: 'DM Sans', sans-serif;
+  transition: all var(--transition);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.payment-method-btn:hover { border-color: var(--primary); }
+.payment-method-btn.active { border-color: var(--primary); background: rgba(194,24,91,0.05); }
+.payment-method-btn span { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+.pay-btn {
+  width: 100%; padding: 14px; border: none; border-radius: 14px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  color: #fff; font-size: 15px; font-weight: 700; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; margin-top: 20px;
+  box-shadow: 0 4px 16px rgba(194,24,91,0.3);
+  transition: all var(--transition);
+}
+.pay-btn:hover { transform: translateY(-2px); }
+
+/* Success */
+.success-screen {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 60px 28px; text-align: center; min-height: 400px;
+}
+.success-icon { font-size: 80px; margin-bottom: 24px; animation: bounce 0.6s; }
+@keyframes bounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+.success-screen h2 { font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 800; color: var(--primary); margin-bottom: 10px; }
+.success-screen p { font-size: 16px; color: var(--text-muted); max-width: 360px; }
+
+/* ========== CHATBOT ========== */
+.chatbot-fab {
+  position: fixed; bottom: 90px; right: 20px;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  border: none; cursor: pointer; font-size: 24px;
+  box-shadow: 0 6px 24px rgba(194,24,91,0.4);
+  z-index: 200; transition: all var(--transition);
+  display: flex; align-items: center; justify-content: center;
+}
+.chatbot-fab:hover { transform: scale(1.1); }
+.chatbot-window {
+  position: fixed; bottom: 160px; right: 20px;
+  width: 340px; max-height: 500px;
+  background: #fff; border-radius: 24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+  border: 1.5px solid var(--border);
+  z-index: 199; display: none; flex-direction: column;
+  overflow: hidden;
+}
+.chatbot-window.open { display: flex; }
+.chat-header {
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  padding: 16px 18px; display: flex; align-items: center; gap: 12px;
+}
+.chat-bot-avatar { font-size: 26px; }
+.chat-bot-name { font-weight: 700; color: #fff; font-size: 15px; }
+.chat-bot-status { font-size: 11px; color: rgba(255,255,255,0.75); display: flex; align-items: center; gap: 5px; }
+.chat-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #69f0ae; }
+.chat-close { margin-left: auto; background: none; border: none; color: rgba(255,255,255,0.8); font-size: 20px; cursor: pointer; }
+.chat-messages {
+  flex: 1; overflow-y: auto; padding: 16px;
+  display: flex; flex-direction: column; gap: 10px; max-height: 280px;
+}
+.chat-msg { display: flex; gap: 8px; align-items: flex-start; }
+.chat-msg.user { flex-direction: row-reverse; }
+.msg-avatar { width: 30px; height: 30px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; background: rgba(194,24,91,0.1); }
+.msg-bubble {
+  max-width: 75%; padding: 10px 14px; border-radius: 16px;
+  font-size: 13px; line-height: 1.5;
+  background: var(--bg); color: var(--text);
+  border: 1px solid var(--border);
+}
+.chat-msg.user .msg-bubble {
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  color: #fff; border: none;
+}
+.chat-suggestions { padding: 10px 14px 8px; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--border); }
+.chat-suggestion {
+  padding: 6px 12px; border-radius: 100px;
+  border: 1.5px solid var(--border); background: #fff;
+  font-size: 12px; font-weight: 500; cursor: pointer; color: var(--primary);
+  font-family: 'DM Sans', sans-serif; transition: all var(--transition);
+}
+.chat-suggestion:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+.chat-input-row { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); }
+.chat-input {
+  flex: 1; border: 1.5px solid var(--border); border-radius: 12px;
+  padding: 9px 14px; font-size: 13px; outline: none;
+  font-family: 'DM Sans', sans-serif; color: var(--text);
+  transition: border-color var(--transition);
+}
+.chat-input:focus { border-color: var(--primary); }
+.chat-send {
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  border: none; border-radius: 12px; padding: 0 14px;
+  color: #fff; font-size: 18px; cursor: pointer;
+  transition: opacity var(--transition);
+}
+.chat-send:hover { opacity: 0.85; }
+
+/* Category Cards */
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.cat-card {
+  border-radius: var(--card-radius); padding: 22px 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  cursor: pointer; transition: all var(--transition);
+  border: 1.5px solid var(--border); background: #fff;
+  text-align: center;
+}
+.cat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.cat-card .cat-card-icon { font-size: 36px; }
+.cat-card .cat-card-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.cat-card .cat-card-count { font-size: 11px; color: var(--text-muted); }
+
+/* Toast */
+.toast {
+  position: fixed; top: 20px; right: 20px; z-index: 1000;
+  background: #fff; border: 1.5px solid var(--primary-light);
+  border-radius: 14px; padding: 14px 18px;
+  box-shadow: var(--shadow-lg); font-size: 14px; font-weight: 500;
+  color: var(--text); display: flex; align-items: center; gap: 10px;
+  transform: translateX(110%); transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+  max-width: 300px;
+}
+.toast.show { transform: translateX(0); }
+.toast-icon { font-size: 20px; }
+
+/* No results */
+.no-results {
+  text-align: center; padding: 60px 20px;
+  color: var(--text-muted); font-size: 16px;
+}
+.no-results .no-icon { font-size: 60px; margin-bottom: 16px; }
+
+/* Empty cart */
+.empty-cart {
+  text-align: center; padding: 60px 20px;
+}
+.empty-cart .empty-icon { font-size: 70px; margin-bottom: 16px; }
+.empty-cart p { font-size: 16px; color: var(--text-muted); margin-bottom: 20px; }
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-100%); }
+  .main { margin-left: 0; padding-top: var(--nav-h); padding-bottom: var(--bottom-nav-h); }
+  .top-nav { display: flex; }
+  .bottom-nav { display: flex; }
+  .hero { padding: 28px 18px 28px; }
+  .section { padding: 22px 16px; }
+  .filter-bar { padding: 0 16px 16px; }
+  .detail-layout { grid-template-columns: 1fr; }
+  .detail-hero { height: 180px; }
+  .cart-layout { grid-template-columns: 1fr; }
+  .cart-summary { position: static; }
+  .provider-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .cat-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+  .chatbot-fab { bottom: calc(var(--bottom-nav-h) + 16px); right: 16px; }
+  .chatbot-window { bottom: calc(var(--bottom-nav-h) + 80px); right: 12px; width: calc(100vw - 24px); max-width: 340px; }
+  .form-row { grid-template-columns: 1fr; }
+  .toast { top: auto; bottom: calc(var(--bottom-nav-h) + 14px); right: 12px; }
+  .detail-back { padding: 14px 16px 0; }
+  .cart-section { padding: 18px 16px; }
+  .checkout-section { padding: 18px 14px; }
+}
+
+@media (max-width: 480px) {
+  .hero h1 { font-size: 22px; }
+  .stats-strip { justify-content: flex-start; }
+  .provider-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon">✅</span>
+  <span id="toastMsg">Added to cart!</span>
+</div>
+
+<!-- SIDEBAR (Desktop) -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🌸</div>
+    <div>
+      <div class="logo-text">Sakhi</div>
+      <div class="logo-sub">Your Trusted Helper Network</div>
+    </div>
+  </div>
+
+  <div class="sidebar-search">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="sidebarSearch" placeholder="Search providers..." oninput="handleSearch(this.value)">
+      <button class="search-category-btn" id="searchCatBtn" onclick="cycleSearchCategory()">All</button>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-title">Menu</div>
+    <div class="nav-item active" onclick="navigate('home')">
+      <span class="nav-icon">🏠</span> Home
+    </div>
+    <div class="nav-item" onclick="navigate('browse')">
+      <span class="nav-icon">🔍</span> Browse
+    </div>
+    <div class="nav-item" onclick="navigate('cart')">
+      <span class="nav-icon">🛒</span> Cart
+      <span class="nav-badge" id="cartBadge">0</span>
+    </div>
+    <div class="nav-item" onclick="navigate('profile')">
+      <span class="nav-icon">👤</span> Profile
+    </div>
+  </nav>
+
+  <div class="sidebar-categories">
+    <div class="nav-section-title">Categories</div>
+    <div class="category-chip active" data-cat="All" onclick="filterByCategory('All', this)">
+      <span class="cat-emoji">✨</span> All Services <span class="cat-count">30</span>
+    </div>
+    <div class="category-chip" data-cat="Cleaning" onclick="filterByCategory('Cleaning', this)">
+      <span class="cat-emoji">🧹</span> Cleaning <span class="cat-count">6</span>
+    </div>
+    <div class="category-chip" data-cat="Cooking" onclick="filterByCategory('Cooking', this)">
+      <span class="cat-emoji">👩‍🍳</span> Cooking <span class="cat-count">5</span>
+    </div>
+    <div class="category-chip" data-cat="Childcare" onclick="filterByCategory('Childcare', this)">
+      <span class="cat-emoji">👶</span> Childcare <span class="cat-count">5</span>
+    </div>
+    <div class="category-chip" data-cat="Elderly Care" onclick="filterByCategory('Elderly Care', this)">
+      <span class="cat-emoji">🧓</span> Elderly Care <span class="cat-count">4</span>
+    </div>
+    <div class="category-chip" data-cat="Tutoring" onclick="filterByCategory('Tutoring', this)">
+      <span class="cat-emoji">📚</span> Tutoring <span class="cat-count">4</span>
+    </div>
+    <div class="category-chip" data-cat="Beauty" onclick="filterByCategory('Beauty', this)">
+      <span class="cat-emoji">💅</span> Beauty <span class="cat-count">3</span>
+    </div>
+    <div class="category-chip" data-cat="Yoga" onclick="filterByCategory('Yoga', this)">
+      <span class="cat-emoji">🧘</span> Yoga & Wellness <span class="cat-count">3</span>
+    </div>
+  </div>
+
+  <div class="lang-switcher">
+    <div class="lang-title">🌐 Language</div>
+    <div class="lang-grid">
+      <button class="lang-btn active" onclick="switchLang('en', this)">English</button>
+      <button class="lang-btn" onclick="switchLang('hi', this)">हिन्दी</button>
+      <button class="lang-btn" onclick="switchLang('ta', this)">தமிழ்</button>
+      <button class="lang-btn" onclick="switchLang('te', this)">తెలుగు</button>
+      <button class="lang-btn" onclick="switchLang('bn', this)">বাংলা</button>
+    </div>
+  </div>
+
+  <div class="sidebar-profile" onclick="navigate('profile')">
+    <div class="profile-avatar">👩</div>
+    <div>
+      <div class="profile-name" id="profileName">Asha Sharma</div>
+      <div class="profile-badge">⭐ Premium Member</div>
+    </div>
+    <span class="profile-arrow">›</span>
+  </div>
+</aside>
+
+<!-- TOP NAV (Mobile) -->
+<header class="top-nav" id="topNav">
+  <div class="logo-text">🌸 Sakhi</div>
+  <div class="top-search">
+    <span>🔍</span>
+    <input type="text" id="mobileSearch" placeholder="Search..." oninput="handleSearch(this.value)">
+  </div>
+  <button class="icon-btn" onclick="navigate('cart')">🛒<span class="badge" id="cartBadgeMobile">0</span></button>
+</header>
+
+<!-- MAIN -->
+<main class="main" id="mainContent">
+
+  <!-- HOME PAGE -->
+  <div class="page active" id="page-home">
+
+    <div class="hero">
+      <div class="hero-eyebrow">🇮🇳 Trusted across India</div>
+      <h1>Find Your Perfect <span>Home Helper</span> Today</h1>
+      <p id="heroSubtitle">Connect with verified, background-checked helpers for cooking, cleaning, childcare, tutoring and more — right in your neighbourhood.</p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="navigate('browse')">🔍 Browse Helpers</button>
+        <button class="btn-outline" onclick="navigate('browse')">📋 How it Works</button>
+      </div>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-item"><div class="stat-num">2,400+</div><div class="stat-label">Verified Helpers</div></div>
+      <div class="stat-item"><div class="stat-num">48K+</div><div class="stat-label">Happy Families</div></div>
+      <div class="stat-item"><div class="stat-num">4.9⭐</div><div class="stat-label">Average Rating</div></div>
+      <div class="stat-item"><div class="stat-num">15 Min</div><div class="stat-label">Avg Response</div></div>
+    </div>
+
+    <!-- Featured Providers -->
+    <div class="section">
+      <div class="section-header">
+        <h2 class="section-title">⭐ Top <span>Providers</span></h2>
+        <button class="see-all" onclick="navigate('browse')">See all →</button>
+      </div>
+      <div class="provider-grid" id="featuredGrid"></div>
+    </div>
+
+    <!-- Categories -->
+    <div class="section" style="background: #fff; border-radius: 0;">
+      <div class="section-header">
+        <h2 class="section-title">🗂 Browse by <span>Category</span></h2>
+      </div>
+      <div class="cat-grid" id="catGrid"></div>
+    </div>
+
+    <!-- More providers -->
+    <div class="section">
+      <div class="section-header">
+        <h2 class="section-title">🆕 Recently <span>Joined</span></h2>
+        <button class="see-all" onclick="navigate('browse')">See all →</button>
+      </div>
+      <div class="provider-grid" id="newGrid"></div>
+    </div>
+
+  </div>
+
+  <!-- BROWSE PAGE -->
+  <div class="page" id="page-browse">
+    <div style="padding: 24px 28px 0;">
+      <h2 class="section-title" id="browseTitle">All Providers</h2>
+      <p style="color:var(--text-muted);font-size:14px;margin-top:4px;" id="browseCount">Showing 30 providers</p>
+    </div>
+    <div class="filter-bar" id="browseFilterBar"></div>
+    <div class="section" style="padding-top:0;">
+      <div class="provider-grid" id="browseGrid"></div>
+      <div class="no-results" id="noResults" style="display:none;">
+        <div class="no-icon">🔍</div>
+        <p>No providers found. Try a different search or category.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAIL PAGE -->
+  <div class="page" id="page-detail">
+    <button class="detail-back" onclick="goBack()">← Back</button>
+    <div class="detail-layout">
+      <div>
+        <div class="detail-hero" id="detailHero"></div>
+        <div class="detail-info" id="detailInfo"></div>
+        <div class="reviews-section" id="detailReviews"></div>
+      </div>
+      <div>
+        <div class="booking-card" id="bookingCard"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CART PAGE -->
+  <div class="page" id="page-cart">
+    <div class="cart-section">
+      <h2 class="cart-title">🛒 Your Cart</h2>
+      <div id="cartContent"></div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT PAGE -->
+  <div class="page" id="page-checkout">
+    <div class="checkout-section">
+      <div class="step-indicator">
+        <div class="step active" id="step1">
+          <div class="step-num">1</div>
+          <div class="step-label">Details</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step" id="step2">
+          <div class="step-num">2</div>
+          <div class="step-label">Payment</div>
+          <div class="step-line"></div>
+        </div>
+        <div class="step" id="step3">
+          <div class="step-num">3</div>
+          <div class="step-label">Confirm</div>
+          <div class="step-line"></div>
+        </div>
+      </div>
+      <div id="checkoutContent"></div>
+    </div>
+  </div>
+
+  <!-- PROFILE PAGE -->
+  <div class="page" id="page-profile">
+    <div class="section">
+      <div style="display:flex;align-items:center;gap:20px;background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;margin-bottom:24px;box-shadow:var(--shadow);">
+        <div style="width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:42px;flex-shrink:0;box-shadow:0 6px 20px rgba(194,24,91,0.3);">👩</div>
+        <div>
+          <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:800;" id="profilePageName">Asha Sharma</div>
+          <div style="color:var(--primary);font-weight:600;margin-top:2px;">⭐ Premium Member</div>
+          <div style="color:var(--text-muted);font-size:13px;margin-top:4px;">📍 Bengaluru, Karnataka</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;">
+        <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px;text-align:center;cursor:pointer;" onclick="navigate('cart')">
+          <div style="font-size:28px;margin-bottom:8px;">🛒</div>
+          <div style="font-weight:700;font-size:15px;" id="cartCount2">0 Items</div>
+          <div style="font-size:12px;color:var(--text-muted);">in Cart</div>
+        </div>
+        <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px;text-align:center;">
+          <div style="font-size:28px;margin-bottom:8px;">📋</div>
+          <div style="font-weight:700;font-size:15px;">3 Bookings</div>
+          <div style="font-size:12px;color:var(--text-muted);">This Month</div>
+        </div>
+        <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px;text-align:center;">
+          <div style="font-size:28px;margin-bottom:8px;">⭐</div>
+          <div style="font-weight:700;font-size:15px;">4.8 Rating</div>
+          <div style="font-size:12px;color:var(--text-muted);">Given</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- BOTTOM NAV (Mobile) -->
+<nav class="bottom-nav" id="bottomNav">
+  <div class="bottom-nav-inner">
+    <div class="bottom-nav-item active" onclick="navigate('home')" id="bnav-home">
+      <span class="bni-icon">🏠</span><span>Home</span>
+    </div>
+    <div class="bottom-nav-item" onclick="navigate('browse')" id="bnav-browse">
+      <span class="bni-icon">🔍</span><span>Browse</span>
+    </div>
+    <div class="bottom-nav-item" onclick="navigate('cart')" id="bnav-cart">
+      <span class="bni-icon">🛒</span><span>Cart</span>
+      <span class="bni-badge" id="cartBadgeMobile2">0</span>
+    </div>
+    <div class="bottom-nav-item" onclick="navigate('profile')" id="bnav-profile">
+      <span class="bni-icon">👤</span><span>Profile</span>
+    </div>
+  </div>
+</nav>
+
+<!-- CHATBOT FAB -->
+<button class="chatbot-fab" id="chatFab" onclick="toggleChat()">🤖</button>
+
+<!-- CHATBOT WINDOW -->
+<div class="chatbot-window" id="chatWindow">
+  <div class="chat-header">
+    <div class="chat-bot-avatar">🤖</div>
+    <div>
+      <div class="chat-bot-name">Sakhi Assistant</div>
+      <div class="chat-bot-status"><div class="chat-status-dot"></div> Online & Ready</div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">×</button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-suggestions" id="chatSuggestions"></div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chatInput" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const PROVIDERS = [
+  // Cleaning
+  { id:1, name:"Sunita Devi", role:"Deep Cleaning Expert", cat:"Cleaning", rating:4.9, jobs:312, price:350, emoji:"🧹", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"5 yrs", loc:"Indiranagar", about:"Sunita specialises in deep home cleaning including kitchen degrease, bathroom scrub, floor mopping and dusting. She brings her own eco-friendly supplies and works with a systematic approach to leave your home spotless.", skills:["Deep Clean","Kitchen","Bathroom","Eco Supplies"] },
+  { id:2, name:"Kavitha R.", role:"Housekeeping Pro", cat:"Cleaning", rating:4.8, jobs:245, price:300, emoji:"✨", bg:"linear-gradient(135deg,#f3e5f5,#e1bee7)", verified:true, exp:"4 yrs", loc:"Koramangala", about:"Kavitha is a meticulous housekeeper who ensures every corner of your home is clean and organized. She specialises in regular weekly cleanups and maintains consistent quality.", skills:["Regular Cleanup","Organizing","Dusting","Mopping"] },
+  { id:3, name:"Pushpa Rani", role:"Laundry & Cleaning", cat:"Cleaning", rating:4.7, jobs:198, price:280, emoji:"👕", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"6 yrs", loc:"JP Nagar", about:"Pushpa handles all laundry, ironing, and general cleaning tasks efficiently. She is known for her speed and gentle handling of delicate fabrics.", skills:["Laundry","Ironing","Dry Clean Drop","Regular Clean"] },
+  { id:4, name:"Meena Kumari", role:"Post-Party Cleaner", cat:"Cleaning", rating:4.9, jobs:156, price:500, emoji:"🎉", bg:"linear-gradient(135deg,#fff3e0,#ffe0b2)", verified:true, exp:"3 yrs", loc:"HSR Layout", about:"Meena specialises in post-event deep cleaning. She quickly and thoroughly cleans up after parties, events, or gatherings leaving your space guest-ready again.", skills:["Event Cleanup","Deep Scrub","Waste Removal","Fast Turnaround"] },
+  { id:5, name:"Latha S.", role:"Window & Floor Expert", cat:"Cleaning", rating:4.6, jobs:134, price:320, emoji:"🪟", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:false, exp:"2 yrs", loc:"Whitefield", about:"Latha excels at glass window cleaning and specialised floor polishing for marble, granite and tiles. She achieves a sparkling finish every time.", skills:["Window Cleaning","Floor Polish","Marble Care","Tiles"] },
+  { id:6, name:"Radha Bai", role:"General Housemaid", cat:"Cleaning", rating:4.5, jobs:89, price:250, emoji:"🏠", bg:"linear-gradient(135deg,#e0f7fa,#b2ebf2)", verified:true, exp:"1 yr", loc:"Marathahalli", about:"Radha is a dependable housemaid for daily chores including sweeping, mopping, washing vessels and general tidying up.", skills:["Daily Chores","Vessel Wash","Sweeping","Tidying"] },
+
+  // Cooking
+  { id:7, name:"Annapurna Devi", role:"Home Chef — South Indian", cat:"Cooking", rating:5.0, jobs:420, price:600, emoji:"👩‍🍳", bg:"linear-gradient(135deg,#fff9c4,#fff59d)", verified:true, exp:"10 yrs", loc:"Malleshwaram", about:"Annapurna is a celebrated home chef specialising in authentic South Indian cuisine. From sambar and rasam to elaborate thalis and festive meals, her food tastes just like home.", skills:["South Indian","Tiffin","Festive Meals","Thali"] },
+  { id:8, name:"Fatima Begum", role:"Mughlai & Biryani Chef", cat:"Cooking", rating:4.9, jobs:311, price:700, emoji:"🍛", bg:"linear-gradient(135deg,#fbe9e7,#ffccbc)", verified:true, exp:"8 yrs", loc:"Shivajinagar", about:"Fatima's dum biryani and Mughlai curries are legendary in her neighbourhood. She cooks for family occasions, tiffin services and regular meal preps.", skills:["Biryani","Mughlai","Kebabs","Tiffin"] },
+  { id:9, name:"Saraswathi P.", role:"Healthy & Diabetic Cooking", cat:"Cooking", rating:4.8, jobs:267, price:550, emoji:"🥗", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"6 yrs", loc:"Jayanagar", about:"Saraswathi specialises in nutritious cooking tailored for diabetic, low-sodium or weight-loss diets. She creates delicious yet healthy meals using fresh seasonal ingredients.", skills:["Diabetic Diet","Low Cal","Millets","Salads"] },
+  { id:10, name:"Gomathi Ammal", role:"Tamil Brahmin Cuisine", cat:"Cooking", rating:4.9, jobs:198, price:580, emoji:"🍲", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"12 yrs", loc:"Rajajinagar", about:"Gomathi is an expert in traditional Tamil Brahmin vegetarian cuisine — kootu, poriyal, avial, and the authentic Tamil marriage sadhya.", skills:["Tamil Brahmin","Vegetarian","Sadhya","Festival Food"] },
+  { id:11, name:"Mamta Gupta", role:"North Indian Home Cook", cat:"Cooking", rating:4.7, jobs:145, price:520, emoji:"🫓", bg:"linear-gradient(135deg,#f3e5f5,#e1bee7)", verified:false, exp:"5 yrs", loc:"RT Nagar", about:"Mamta brings the flavours of UP and Rajasthan — dal makhani, sabzis, rotis, and parathas fresh off the tawa every morning.", skills:["North Indian","Rotis","Dals","Desserts"] },
+
+  // Childcare
+  { id:12, name:"Lakshmi Nair", role:"Certified Nanny", cat:"Childcare", rating:5.0, jobs:378, price:800, emoji:"👶", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:true, exp:"7 yrs", loc:"Indiranagar", about:"Lakshmi holds a childcare certification and has experience with infants to pre-teens. She is trained in first aid and creates structured play-learning routines.", skills:["Infant Care","First Aid","Play Learning","Bedtime Routine"] },
+  { id:13, name:"Sumathy Pillai", role:"Baby Care Specialist", cat:"Childcare", rating:4.9, jobs:292, price:750, emoji:"🍼", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"9 yrs", loc:"Koramangala", about:"Sumathy has extensive experience caring for newborns and toddlers. She handles feeding, bathing, massaging, and maintains detailed care logs for parents.", skills:["Newborn","Massage","Feeding","Bathing"] },
+  { id:14, name:"Parvathi A.", role:"After-School Caretaker", cat:"Childcare", rating:4.8, jobs:211, price:600, emoji:"🎒", bg:"linear-gradient(135deg,#fff3e0,#ffe0b2)", verified:true, exp:"4 yrs", loc:"HSR Layout", about:"Parvathi takes care of school-going children after school hours — homework help, snacks, supervised play, and ensuring a safe, fun environment until parents return.", skills:["Homework Help","Snack Prep","Supervised Play","Safety"] },
+  { id:15, name:"Deepa Menon", role:"Special Needs Caretaker", cat:"Childcare", rating:4.9, jobs:168, price:900, emoji:"🌟", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"6 yrs", loc:"Jayanagar", about:"Deepa has specialised training in caring for children with autism, ADHD, and developmental needs. She uses structured ABA-inspired routines with warmth and patience.", skills:["Autism Support","ADHD","ABA Techniques","Structured Routine"] },
+  { id:16, name:"Revathi G.", role:"Toddler Play Guide", cat:"Childcare", rating:4.7, jobs:134, price:650, emoji:"🧸", bg:"linear-gradient(135deg,#f3e5f5,#e1bee7)", verified:false, exp:"3 yrs", loc:"Whitefield", about:"Revathi focuses on age-appropriate sensory play, Montessori activities, and art for toddlers aged 1–4. She makes learning fun and engaging.", skills:["Montessori","Sensory Play","Art & Craft","Music"] },
+
+  // Elderly Care
+  { id:17, name:"Kamala Bai", role:"Elder Companion & Helper", cat:"Elderly Care", rating:4.9, jobs:234, price:700, emoji:"🧓", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"8 yrs", loc:"Rajajinagar", about:"Kamala provides compassionate companionship and daily living assistance to senior citizens. She helps with medications, meals, gentle walks and doctor visits.", skills:["Companionship","Medication","Meal Help","Doctor Visits"] },
+  { id:18, name:"Vasantha R.", role:"Post-Surgery Care", cat:"Elderly Care", rating:4.8, jobs:187, price:850, emoji:"🏥", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:true, exp:"5 yrs", loc:"Manipal Hospital Area", about:"Vasantha is trained in post-operative care, wound dressing assistance, physiotherapy exercises, and monitoring vitals for recovering patients.", skills:["Post-Op Care","Wound Dressing","Physio Assist","Vital Monitoring"] },
+  { id:19, name:"Chandra Devi", role:"Dementia Caregiver", cat:"Elderly Care", rating:5.0, jobs:145, price:950, emoji:"💙", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"10 yrs", loc:"Sadashivanagar", about:"Chandra is one of Bangalore's most experienced dementia and Alzheimer's caregivers. She uses reality orientation, reminiscence therapy, and a calm, consistent routine.", skills:["Dementia","Alzheimers","Reality Orientation","Compassion"] },
+  { id:20, name:"Sarojini K.", role:"Yoga for Seniors", cat:"Elderly Care", rating:4.7, jobs:112, price:600, emoji:"🌿", bg:"linear-gradient(135deg,#fff9c4,#fff59d)", verified:true, exp:"4 yrs", loc:"Malleshwaram", about:"Sarojini teaches chair yoga and gentle stretching sessions tailored for senior citizens, improving mobility, balance, and mental well-being.", skills:["Chair Yoga","Breathing","Balance","Arthritis"] },
+
+  // Tutoring
+  { id:21, name:"Priya Menon", role:"Maths & Science Tutor", cat:"Tutoring", rating:4.9, jobs:345, price:500, emoji:"📐", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"6 yrs", loc:"Koramangala", about:"Priya holds an MSc in Mathematics and teaches CBSE/ICSE students from Class 6 to 12. Her students consistently score above 95% in board exams.", skills:["Maths","Physics","Chemistry","CBSE/ICSE"] },
+  { id:22, name:"Geetha Rao", role:"English & Hindi Tutor", cat:"Tutoring", rating:4.8, jobs:278, price:450, emoji:"📖", bg:"linear-gradient(135deg,#fff3e0,#ffe0b2)", verified:true, exp:"8 yrs", loc:"Jayanagar", about:"Geetha is a language specialist who teaches English grammar, essay writing, spoken English, and Hindi for students and working professionals.", skills:["English Grammar","Essay Writing","Spoken English","Hindi"] },
+  { id:23, name:"Nandini Sharma", role:"IIT-JEE / NEET Coaching", cat:"Tutoring", rating:5.0, jobs:201, price:800, emoji:"🔬", bg:"linear-gradient(135deg,#f3e5f5,#e1bee7)", verified:true, exp:"5 yrs", loc:"Indiranagar", about:"Nandini is an IIT Bombay alumna coaching students for JEE Main, JEE Advanced and NEET. Her mentorship includes concept building, problem-solving strategy and mock tests.", skills:["JEE Main","JEE Advanced","NEET","Problem Solving"] },
+  { id:24, name:"Usha Krishnan", role:"Primary School Tutor", cat:"Tutoring", rating:4.7, jobs:189, price:400, emoji:"🎨", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:false, exp:"4 yrs", loc:"RT Nagar", about:"Usha works with young learners aged 5–10 using fun, activity-based teaching methods. She builds strong reading, writing and numeracy foundations.", skills:["Primary Maths","Reading","Writing","Activity Learning"] },
+
+  // Beauty
+  { id:25, name:"Reshma S.", role:"Bridal Makeup Artist", cat:"Beauty", rating:4.9, jobs:267, price:2500, emoji:"💄", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:true, exp:"7 yrs", loc:"MG Road", about:"Reshma is a celebrity bridal makeup artist trained in Mumbai. She specialises in HD airbrush makeup, traditional Kannadiga bridal looks, and party makeup.", skills:["Bridal Makeup","Airbrush","Party Look","Traditional"] },
+  { id:26, name:"Shalini V.", role:"Hair Stylist & Spa", cat:"Beauty", rating:4.8, jobs:198, price:800, emoji:"💇", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"5 yrs", loc:"Koramangala", about:"Shalini does home visits for haircuts, colouring, keratin treatment, head spa, and blow-dry. She uses only salon-grade, ammonia-free products.", skills:["Haircut","Colouring","Keratin","Head Spa"] },
+  { id:27, name:"Divya R.", role:"Waxing & Threading Expert", cat:"Beauty", rating:4.7, jobs:156, price:400, emoji:"✨", bg:"linear-gradient(135deg,#fff9c4,#fff59d)", verified:true, exp:"3 yrs", loc:"HSR Layout", about:"Divya provides home waxing, threading, facials and manicure-pedicure services with hygienic single-use supplies every time.", skills:["Waxing","Threading","Facial","Manicure"] },
+
+  // Yoga
+  { id:28, name:"Ananya Krishnan", role:"Yoga & Pranayama", cat:"Yoga", rating:5.0, jobs:312, price:600, emoji:"🧘", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"8 yrs", loc:"Sadashivanagar", about:"Ananya is a certified Hatha and Vinyasa yoga instructor. She offers personalised morning sessions focusing on asanas, pranayama, and meditation for stress relief.", skills:["Hatha Yoga","Pranayama","Meditation","Stress Relief"] },
+  { id:29, name:"Bhavana S.", role:"Pre/Post Natal Yoga", cat:"Yoga", rating:4.9, jobs:201, price:700, emoji:"🌺", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:true, exp:"6 yrs", loc:"Jayanagar", about:"Bhavana specialises in yoga for pregnant women and new mothers. Her sessions improve flexibility, reduce back pain and prepare the body for childbirth.", skills:["Prenatal Yoga","Postnatal","Pelvic Floor","Breathing"] },
+  { id:30, name:"Meghna T.", role:"Zumba & Fitness Coach", cat:"Yoga", rating:4.8, jobs:178, price:550, emoji:"💃", bg:"linear-gradient(135deg,#fff3e0,#ffe0b2)", verified:true, exp:"4 yrs", loc:"Whitefield", about:"Meghna is a certified Zumba instructor who brings high-energy, fun dance-fitness sessions to your home. Suitable for all fitness levels.", skills:["Zumba","Dance Fitness","HIIT","Flexibility"] },
+];
+
+const CATEGORIES = [
+  { name:"Cleaning", emoji:"🧹", count:6 },
+  { name:"Cooking", emoji:"👩‍🍳", count:5 },
+  { name:"Childcare", emoji:"👶", count:5 },
+  { name:"Elderly Care", emoji:"🧓", count:4 },
+  { name:"Tutoring", emoji:"📚", count:4 },
+  { name:"Beauty", emoji:"💅", count:3 },
+  { name:"Yoga", emoji:"🧘", count:3 },
+];
+
+const TRANSLATIONS = {
+  en: { hero:"Find Your Perfect Home Helper Today", sub:"Connect with verified, background-checked helpers for cooking, cleaning, childcare, tutoring and more — right in your neighbourhood.", search:"Search providers...", browse:"Browse Helpers", all:"All Services" },
+  hi: { hero:"आज ही अपना परफेक्ट घरेलू सहायक खोजें", sub:"खाना पकाने, सफाई, बच्चों की देखभाल और अन्य के लिए सत्यापित सहायक से जुड़ें।", search:"सहायक खोजें...", browse:"सहायक देखें", all:"सभी सेवाएं" },
+  ta: { hero:"உங்கள் சிறந்த வீட்டு உதவியாளரை இன்று கண்டுபிடியுங்கள்", sub:"சமையல், சுத்தம், குழந்தை பராமரிப்பு மற்றும் பல சேவைகளுக்கு உங்கள் அருகிலுள்ள நம்பகமான உதவியாளர்களை கண்டறியுங்கள்.", search:"உதவியாளரை தேடு...", browse:"உதவியாளர்களை பார்", all:"அனைத்து சேவைகள்" },
+  te: { hero:"ఈరోజే మీ పర్ఫెక్ట్ గృహ సహాయకుడిని కనుగొనండి", sub:"వంట, శుభ్రత, పిల్లల సంరక్షణ మరియు మరిన్ని సేవలకు ధృవీకరించబడిన సహాయకులను కనుగొనండి.", search:"సహాయకుడిని వెతకండి...", browse:"సహాయకులను చూడండి", all:"అన్ని సేవలు" },
+  bn: { hero:"আজই আপনার নিখুঁত গৃহ সহকারী খুঁজুন", sub:"রান্না, পরিষ্কার, শিশু যত্ন এবং আরও অনেক সেবার জন্য যাচাইকৃত সহকারীদের সাথে যুক্ত হন।", search:"সহকারী খুঁজুন...", browse:"সহকারী দেখুন", all:"সকল সেবা" },
+};
+
+// ===================== STATE =====================
+let currentPage = 'home';
+let prevPage = 'home';
+let cart = [];
+let currentCategory = 'All';
+let searchQuery = '';
+let currentLang = 'en';
+let chatOpen = false;
+let checkoutStep = 1;
+let selectedPaymentMethod = 'upi';
+let searchCategoryIndex = 0;
+const searchCategories = ['All','Cleaning','Cooking','Childcare','Elderly Care','Tutoring','Beauty','Yoga'];
+
+// ===================== INIT =====================
+document.addEventListener('DOMContentLoaded', () => {
+  renderFeaturedGrid();
+  renderCatGrid();
+  renderNewGrid();
+  renderBrowseGrid();
+  renderBrowseFilters();
+  initChat();
+  updateCartBadge();
+});
+
+// ===================== NAVIGATION =====================
+function navigate(page) {
+  prevPage = currentPage;
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  // Sidebar active
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if(n.textContent.toLowerCase().includes(page)) n.classList.add('active');
+  });
+  // Bottom nav active
+  document.querySelectorAll('.bottom-nav-item').forEach(b => b.classList.remove('active'));
+  const bnavEl = document.getElementById('bnav-' + page);
+  if(bnavEl) bnavEl.classList.add('active');
+  // Scroll to top
+  document.getElementById('mainContent').scrollTop = 0;
+  window.scrollTo(0, 0);
+  // Refresh cart & profile
+  if(page === 'cart') renderCart();
+  if(page === 'profile') updateProfileCart();
+  if(page === 'checkout') renderCheckout();
+}
+
+function goBack() { navigate(prevPage === 'detail' ? 'browse' : prevPage); }
+
+// ===================== RENDER GRIDS =====================
+function renderFeaturedGrid() {
+  const top = PROVIDERS.filter(p => p.rating >= 4.9).slice(0,8);
+  document.getElementById('featuredGrid').innerHTML = top.map(providerCard).join('');
+}
+function renderNewGrid() {
+  const newest = PROVIDERS.slice(-6);
+  document.getElementById('newGrid').innerHTML = newest.map(providerCard).join('');
+}
+function renderCatGrid() {
+  document.getElementById('catGrid').innerHTML = CATEGORIES.map(c => `
+    <div class="cat-card" onclick="filterByCategory('${c.name}',null)" style="background:linear-gradient(135deg,#fff8f5,#fff0f5);">
+      <div class="cat-card-icon">${c.emoji}</div>
+      <div class="cat-card-name">${c.name}</div>
+      <div class="cat-card-count">${c.count} providers</div>
+    </div>
+  `).join('');
+}
+function renderBrowseFilters() {
+  const bar = document.getElementById('browseFilterBar');
+  const all = ['All', ...CATEGORIES.map(c=>c.name)];
+  bar.innerHTML = all.map(c => `
+    <button class="filter-chip ${currentCategory===c?'active':''}" onclick="filterByCategory('${c}',null)">
+      ${c==='All'?'✨':CATEGORIES.find(x=>x.name===c)?.emoji||''} ${c}
+    </button>
+  `).join('');
+}
+function renderBrowseGrid() {
+  let filtered = PROVIDERS;
+  if(currentCategory !== 'All') filtered = filtered.filter(p => p.cat === currentCategory);
+  if(searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      p.role.toLowerCase().includes(q) ||
+      p.cat.toLowerCase().includes(q) ||
+      p.skills.some(s => s.toLowerCase().includes(q))
+    );
+  }
+  document.getElementById('browseGrid').innerHTML = filtered.map(providerCard).join('');
+  const noR = document.getElementById('noResults');
+  noR.style.display = filtered.length ? 'none' : 'flex';
+  document.getElementById('browseCount').textContent = `Showing ${filtered.length} provider${filtered.length!==1?'s':''}`;
+  const t = TRANSLATIONS[currentLang];
+  document.getElementById('browseTitle').textContent = currentCategory === 'All' ? t.all : currentCategory;
+}
+
+function providerCard(p) {
+  return `
+    <div class="provider-card" onclick="openDetail(${p.id})">
+      <div class="card-avatar-wrap" style="background:${p.bg}">
+        <div class="card-avatar" style="animation-delay:${Math.random()*2}s">${p.emoji}</div>
+        ${p.verified ? '<div class="verified-badge">✅ Verified</div>' : ''}
+      </div>
+      <div class="card-body">
+        <div class="card-name">${p.name}</div>
+        <div class="card-role">${p.role} · ${p.loc}</div>
+        <div class="card-meta">
+          <span class="card-rating">⭐ ${p.rating}</span>
+          <span style="color:var(--text-muted);font-size:11px;">${p.jobs} jobs</span>
+          <span class="card-price">₹${p.price}/hr</span>
+        </div>
+        <div class="card-tags">${p.skills.slice(0,2).map(s=>`<span class="card-tag">${s}</span>`).join('')}</div>
+        <button class="card-btn" onclick="event.stopPropagation();addToCart(${p.id})">🛒 Book Now</button>
+      </div>
+    </div>
+  `;
+}
+
+// ===================== DETAIL =====================
+function openDetail(id) {
+  const p = PROVIDERS.find(x => x.id === id);
+  if(!p) return;
+  prevPage = currentPage;
+  // Hero
+  document.getElementById('detailHero').style.background = p.bg;
+  document.getElementById('detailHero').innerHTML = `<div class="detail-avatar">${p.emoji}</div>${p.verified?'<div style="position:absolute;top:14px;right:14px;background:#fff;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;color:#00897b;box-shadow:0 2px 8px rgba(0,0,0,0.12);">✅ Verified</div>':''}`;
+  // Info
+  document.getElementById('detailInfo').innerHTML = `
+    <h2>${p.name}</h2>
+    <div class="d-role">${p.role} · 📍 ${p.loc}</div>
+    <div class="detail-stats">
+      <div class="d-stat"><div class="d-stat-num">⭐ ${p.rating}</div><div class="d-stat-lbl">Rating</div></div>
+      <div class="d-stat"><div class="d-stat-num">${p.jobs}</div><div class="d-stat-lbl">Jobs Done</div></div>
+      <div class="d-stat"><div class="d-stat-num">${p.exp}</div><div class="d-stat-lbl">Experience</div></div>
+      <div class="d-stat"><div class="d-stat-num">₹${p.price}</div><div class="d-stat-lbl">Per Hour</div></div>
+    </div>
+    <p class="detail-about">${p.about}</p>
+    <div class="detail-skills">${p.skills.map(s=>`<span class="detail-skill">${s}</span>`).join('')}</div>
+  `;
+  // Booking card
+  document.getElementById('bookingCard').innerHTML = `
+    <h3>${p.name}</h3>
+    <div class="booking-price">₹${p.price} <span>/ hour</span></div>
+    <div class="form-group">
+      <label class="form-label">📅 Date</label>
+      <input type="date" class="form-input" id="bookDate" min="${new Date().toISOString().split('T')[0]}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">⏰ Time Slot</label>
+      <select class="form-input">
+        <option>8:00 AM – 10:00 AM</option>
+        <option>10:00 AM – 12:00 PM</option>
+        <option>2:00 PM – 4:00 PM</option>
+        <option>4:00 PM – 6:00 PM</option>
+        <option>6:00 PM – 8:00 PM</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">📝 Special Instructions</label>
+      <textarea class="form-input" style="resize:vertical;min-height:70px;" placeholder="Any specific requirements..."></textarea>
+    </div>
+    <button class="book-btn" onclick="addToCart(${p.id});navigate('cart')">⚡ Book Now</button>
+    <button class="add-cart-btn" onclick="addToCart(${p.id})">🛒 Add to Cart</button>
+  `;
+  // Reviews
+  const reviews = [
+    { name:"Preethi M.", avatar:"👩", rating:5, text:"Excellent service! ${p.name} was very professional and the work was done perfectly. Highly recommend!" },
+    { name:"Ravi Kumar", avatar:"👨", rating:5, text:"Very satisfied with the quality. Punctual, thorough and polite. Will definitely book again." },
+    { name:"Anita S.", avatar:"🧕", rating:4, text:"Good work overall. A few small areas were missed but the general quality was great." },
+  ];
+  document.getElementById('detailReviews').innerHTML = `
+    <h3 class="section-title" style="font-size:18px;margin-bottom:14px;">💬 Reviews</h3>
+    ${reviews.map(r => `
+      <div class="review-card">
+        <div class="review-header">
+          <div class="review-avatar">${r.avatar}</div>
+          <div>
+            <div class="review-name">${r.name}</div>
+            <div class="review-stars">${'⭐'.repeat(r.rating)}</div>
+          </div>
+        </div>
+        <div class="review-text">${r.text.replace('${p.name}', p.name)}</div>
+      </div>
+    `).join('')}
+  `;
+  navigate('detail');
+}
+
+// ===================== CART =====================
+function addToCart(id) {
+  const p = PROVIDERS.find(x => x.id === id);
+  if(!p) return;
+  if(cart.find(c => c.id === id)) {
+    showToast('ℹ️', `${p.name} already in cart!`);
+    return;
+  }
+  cart.push({...p});
+  updateCartBadge();
+  showToast('✅', `${p.name} added to cart!`);
+}
+
+function removeFromCart(id) {
+  cart = cart.filter(c => c.id !== id);
+  updateCartBadge();
+  renderCart();
+  showToast('🗑️', 'Removed from cart');
+}
+
+function updateCartBadge() {
+  ['cartBadge','cartBadgeMobile','cartBadgeMobile2'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.textContent = cart.length;
+  });
+}
+
+function renderCart() {
+  const el = document.getElementById('cartContent');
+  if(cart.length === 0) {
+    el.innerHTML = `
+      <div class="empty-cart">
+        <div class="empty-icon">🛒</div>
+        <p>Your cart is empty.<br>Browse providers to add services.</p>
+        <button class="btn-primary" onclick="navigate('browse')" style="margin:0 auto;display:flex;">🔍 Browse Providers</button>
+      </div>
+    `;
+    return;
+  }
+  const total = cart.reduce((s,p) => s+p.price, 0);
+  el.innerHTML = `
+    <div class="cart-layout">
+      <div>
+        ${cart.map(p => `
+          <div class="cart-item">
+            <div class="cart-item-avatar" style="background:${p.bg}">${p.emoji}</div>
+            <div>
+              <div class="cart-item-name">${p.name}</div>
+              <div class="cart-item-role">${p.role}</div>
+              <div class="cart-item-price">₹${p.price}/hr</div>
+            </div>
+            <button class="cart-remove" onclick="removeFromCart(${p.id})">🗑️</button>
+          </div>
+        `).join('')}
+      </div>
+      <div>
+        <div class="cart-summary">
+          <h3>Order Summary</h3>
+          <div class="summary-row"><span>Services (${cart.length})</span><span>₹${total}</span></div>
+          <div class="summary-row"><span>Platform Fee</span><span>₹${Math.round(total*0.05)}</span></div>
+          <div class="summary-row"><span>GST (18%)</span><span>₹${Math.round(total*0.18)}</span></div>
+          <div class="summary-row total"><span>Total</span><span>₹${Math.round(total*1.23)}</span></div>
+          <button class="checkout-btn" onclick="navigate('checkout')">Proceed to Checkout →</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function updateProfileCart() {
+  const el = document.getElementById('cartCount2');
+  if(el) el.textContent = `${cart.length} ${cart.length===1?'Item':'Items'}`;
+}
+
+// ===================== CHECKOUT =====================
+function renderCheckout() {
+  // Reset to step 1 on fresh checkout
+  if(checkoutStep < 1 || checkoutStep > 3) checkoutStep = 1;
+  updateStepUI();
+  const total = cart.reduce((s,p) => s+p.price, 0);
+  const grandTotal = Math.round(total * 1.23);
+
+  if(checkoutStep === 1) {
+    document.getElementById('checkoutContent').innerHTML = `
+      <div class="payment-form">
+        <h3>📋 Your Details</h3>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-input" value="Asha Sharma" id="ck_name">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input class="form-input" value="+91 98765 43210" id="ck_phone">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" value="asha@example.com" id="ck_email">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Service Address</label>
+          <input class="form-input" value="12, 3rd Main, Indiranagar, Bengaluru - 560038" id="ck_addr">
+        </div>
+        <button class="pay-btn" onclick="checkoutNext()">Continue to Payment →</button>
+      </div>
+    `;
+  } else if(checkoutStep === 2) {
+    document.getElementById('checkoutContent').innerHTML = `
+      <div class="payment-form">
+        <h3>💳 Payment Method</h3>
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px;">Total payable: <strong style="color:var(--primary);font-size:18px;">₹${grandTotal}</strong></p>
+        <div class="payment-method-grid">
+          <button class="payment-method-btn active" id="pm-upi" onclick="selectPayment('upi')">
+            📱<span>UPI</span>
+          </button>
+          <button class="payment-method-btn" id="pm-card" onclick="selectPayment('card')">
+            💳<span>Card</span>
+          </button>
+          <button class="payment-method-btn" id="pm-netbanking" onclick="selectPayment('netbanking')">
+            🏦<span>Net Banking</span>
+          </button>
+          <button class="payment-method-btn" id="pm-cod" onclick="selectPayment('cod')">
+            💵<span>Cash</span>
+          </button>
+        </div>
+        <div id="paymentInputs"></div>
+        <button class="pay-btn" onclick="checkoutNext()">Pay ₹${grandTotal} →</button>
+      </div>
+    `;
+    renderPaymentInputs();
+  } else if(checkoutStep === 3) {
+    document.getElementById('checkoutContent').innerHTML = `
+      <div class="success-screen">
+        <div class="success-icon">🎉</div>
+        <h2>Booking Confirmed!</h2>
+        <p>Your booking has been confirmed. You'll receive a confirmation SMS and WhatsApp message shortly.</p>
+        <p style="margin-top:12px;font-weight:600;color:var(--primary);">Booking ID: SKH-${Math.floor(Math.random()*90000+10000)}</p>
+        <button class="btn-primary" style="margin-top:28px;" onclick="cart=[];updateCartBadge();navigate('home')">🏠 Back to Home</button>
+      </div>
+    `;
+  }
+}
+
+function renderPaymentInputs() {
+  const el = document.getElementById('paymentInputs');
+  if(!el) return;
+  if(selectedPaymentMethod === 'upi') {
+    el.innerHTML = `<div class="form-group"><label class="form-label">UPI ID</label><input class="form-input" placeholder="yourname@paytm or @gpay or @upi"></div>`;
+  } else if(selectedPaymentMethod === 'card') {
+    el.innerHTML = `
+      <div class="form-group"><label class="form-label">Card Number</label><input class="form-input" placeholder="1234 5678 9012 3456"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Expiry</label><input class="form-input" placeholder="MM/YY"></div>
+        <div class="form-group"><label class="form-label">CVV</label><input class="form-input" placeholder="123" type="password"></div>
+      </div>
+    `;
+  } else if(selectedPaymentMethod === 'netbanking') {
+    el.innerHTML = `<div class="form-group"><label class="form-label">Select Bank</label><select class="form-input"><option>SBI</option><option>HDFC</option><option>ICICI</option><option>Axis Bank</option><option>Kotak</option><option>Other</option></select></div>`;
+  } else {
+    el.innerHTML = `<p style="padding:16px;background:var(--bg);border-radius:12px;font-size:14px;color:var(--text-muted);">💵 Pay cash to the provider after the service is completed.</p>`;
+  }
+}
+
+function selectPayment(method) {
+  selectedPaymentMethod = method;
+  document.querySelectorAll('.payment-method-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('pm-'+method)?.classList.add('active');
+  renderPaymentInputs();
+}
+
+function updateStepUI() {
+  for(let i=1;i<=3;i++) {
+    const s = document.getElementById('step'+i);
+    if(!s) continue;
+    s.classList.remove('active','done');
+    if(i < checkoutStep) s.classList.add('done');
+    else if(i === checkoutStep) s.classList.add('active');
+  }
+}
+
+function checkoutNext() {
+  if(cart.length === 0 && checkoutStep < 3) { navigate('cart'); return; }
+  checkoutStep++;
+  if(checkoutStep > 3) checkoutStep = 3;
+  renderCheckout();
+}
+
+// ===================== SEARCH =====================
+function handleSearch(val) {
+  searchQuery = val;
+  // Sync both inputs
+  const s1 = document.getElementById('sidebarSearch');
+  const s2 = document.getElementById('mobileSearch');
+  if(s1 && s1.value !== val) s1.value = val;
+  if(s2 && s2.value !== val) s2.value = val;
+  if(val.length > 0) navigate('browse');
+  renderBrowseGrid();
+}
+
+function cycleSearchCategory() {
+  searchCategoryIndex = (searchCategoryIndex + 1) % searchCategories.length;
+  const cat = searchCategories[searchCategoryIndex];
+  document.getElementById('searchCatBtn').textContent = cat === 'All' ? 'All' : cat.split(' ')[0];
+  filterByCategory(cat, null);
+}
+
+function filterByCategory(cat, el) {
+  currentCategory = cat;
+  // Sidebar chips
+  document.querySelectorAll('.category-chip').forEach(c => c.classList.remove('active'));
+  if(el) el.classList.add('active');
+  else {
+    document.querySelectorAll('.category-chip').forEach(c => {
+      if(c.dataset.cat === cat) c.classList.add('active');
+    });
+  }
+  renderBrowseFilters();
+  renderBrowseGrid();
+  if(currentPage !== 'browse') navigate('browse');
+}
+
+// ===================== LANGUAGE =====================
+function switchLang(lang, btn) {
+  currentLang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const t = TRANSLATIONS[lang];
+  // Update hero text
+  const heroH1 = document.querySelector('.hero h1');
+  if(heroH1) {
+    const words = t.hero.split(' ');
+    const half = Math.ceil(words.length / 2);
+    heroH1.innerHTML = words.slice(0,half).join(' ') + ' <span>' + words.slice(half).join(' ') + '</span>';
+  }
+  const heroP = document.getElementById('heroSubtitle');
+  if(heroP) heroP.textContent = t.sub;
+  // Update placeholders
+  const s1 = document.getElementById('sidebarSearch');
+  if(s1) s1.placeholder = t.search;
+  const s2 = document.getElementById('mobileSearch');
+  if(s2) s2.placeholder = t.search;
+  // Update browse title
+  renderBrowseGrid();
+  showToast('🌐', `Language changed!`);
+}
+
+// ===================== TOAST =====================
+function showToast(icon, msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastIcon').textContent = icon;
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ===================== CHATBOT =====================
+const CHAT_SUGGESTIONS = ['Find a cleaner', 'Book a cook', 'Childcare options', 'Pricing info', 'How to book?'];
+
+const CHAT_RESPONSES = {
+  'clean': { text:"🧹 Great choice! We have 6 top-rated cleaning experts available in Bengaluru. Prices start from ₹250/hr. Want me to show you the cleaners?", action:{label:"Show Cleaners", fn:"filterByCategory('Cleaning',null);navigate('browse')"} },
+  'cook': { text:"👩‍🍳 We have amazing home chefs for South Indian, North Indian, Mughlai, and healthy cooking. Prices from ₹520/hr. Shall I browse them for you?", action:{label:"Browse Cooks", fn:"filterByCategory('Cooking',null);navigate('browse')"} },
+  'child': { text:"👶 Our childcare specialists include certified nannies, baby care experts, and after-school caretakers. All background verified! Prices from ₹600/hr.", action:{label:"View Childcare", fn:"filterByCategory('Childcare',null);navigate('browse')"} },
+  'elder': { text:"🧓 We have compassionate elderly care specialists including post-surgery nurses, dementia caregivers and yoga instructors for seniors.", action:{label:"Elderly Care", fn:"filterByCategory('Elderly Care',null);navigate('browse')"} },
+  'tutor': { text:"📚 From IIT-JEE coaching to primary school tutoring — our tutors cover all grades and subjects! Prices from ₹400/hr.", action:{label:"Browse Tutors", fn:"filterByCategory('Tutoring',null);navigate('browse')"} },
+  'beaut': { text:"💄 Our beauty experts offer bridal makeup, hair styling, and at-home spa services. Starting ₹400/hr.", action:{label:"Beauty Services", fn:"filterByCategory('Beauty',null);navigate('browse')"} },
+  'yoga': { text:"🧘 Certified yoga, Zumba, and wellness coaches available for home sessions. Morning slots are popular! From ₹550/hr.", action:{label:"Wellness Coaches", fn:"filterByCategory('Yoga',null);navigate('browse')"} },
+  'price': { text:"💰 Our pricing is transparent:\n• Cleaning: ₹250–500/hr\n• Cooking: ₹520–700/hr\n• Childcare: ₹600–900/hr\n• Tutoring: ₹400–800/hr\n• Beauty: ₹400–2500/session\n• Yoga: ₹550–700/hr\nAll include background verification!", action:null },
+  'book': { text:"📋 Booking is simple!\n1. Browse & pick your provider\n2. Click 'Book Now'\n3. Choose date & time\n4. Add to cart & pay\nConfirmation arrives via SMS & WhatsApp!", action:{label:"Browse Now", fn:"navigate('browse')"} },
+  'verif': { text:"✅ All our providers are:\n✓ Government ID verified\n✓ Police background checked\n✓ Reference checked\n✓ Skill tested\nYou can see the ✅ badge on verified profiles.", action:null },
+  'help': { text:"🤖 I can help you:\n• Find providers by category\n• Explain pricing\n• Guide you through booking\n• Answer any questions!\n\nWhat are you looking for today?", action:null },
+  'hello': { text:"🌸 Namaste! Welcome to Sakhi — your trusted helper network. I'm here to help you find the perfect home helper. What service do you need?", action:null },
+  'hi': { text:"🌸 Hi there! How can I help you find the right Sakhi helper today?", action:null },
+  'default': { text:"🤔 I'm not sure about that, but I can help you find cleaners, cooks, babysitters, tutors, and more! What service are you looking for?", action:{label:"Browse All", fn:"navigate('browse')"} },
+};
+
+function initChat() {
+  const msgs = document.getElementById('chatMessages');
+  msgs.innerHTML = `
+    <div class="chat-msg">
+      <div class="msg-avatar">🤖</div>
+      <div class="msg-bubble">🌸 Namaste! I'm your Sakhi assistant. I can help you find trusted home helpers for cleaning, cooking, childcare, tutoring and more. What do you need today?</div>
+    </div>
+  `;
+  renderChatSuggestions();
+}
+
+function renderChatSuggestions() {
+  document.getElementById('chatSuggestions').innerHTML = CHAT_SUGGESTIONS.map(s =>
+    `<button class="chat-suggestion" onclick="sendChatMsg('${s}')">${s}</button>`
+  ).join('');
+}
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  document.getElementById('chatWindow').classList.toggle('open', chatOpen);
+  document.getElementById('chatFab').textContent = chatOpen ? '✕' : '🤖';
+  if(chatOpen) document.getElementById('chatInput').focus();
+}
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  if(!input.value.trim()) return;
+  sendChatMsg(input.value.trim());
+  input.value = '';
+}
+
+function sendChatMsg(msg) {
+  const msgs = document.getElementById('chatMessages');
+  // User message
+  msgs.innerHTML += `
+    <div class="chat-msg user">
+      <div class="msg-avatar" style="background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;">👩</div>
+      <div class="msg-bubble">${msg}</div>
+    </div>
+  `;
+  msgs.scrollTop = msgs.scrollHeight;
+  // Bot response
+  setTimeout(() => {
+    const lower = msg.toLowerCase();
+    let resp = CHAT_RESPONSES.default;
+    for(const [key, val] of Object.entries(CHAT_RESPONSES)) {
+      if(lower.includes(key)) { resp = val; break; }
+    }
+    const actionHtml = resp.action ? `<br><button style="margin-top:8px;background:var(--primary);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;" onclick="${resp.action.fn}">${resp.action.label} →</button>` : '';
+    msgs.innerHTML += `
+      <div class="chat-msg">
+        <div class="msg-avatar">🤖</div>
+        <div class="msg-bubble" style="white-space:pre-line;">${resp.text}${actionHtml}</div>
+      </div>
+    `;
+    msgs.scrollTop = msgs.scrollHeight;
+  }, 600);
+  document.getElementById('chatInput').value = '';
+}
+</script>
+</body>
+</html>

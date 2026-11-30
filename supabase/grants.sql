@@ -1,0 +1,21 @@
+-- =============================================================
+-- Sakhi — Table Grants (Permission Fix)
+-- =============================================================
+-- The live site returned "permission denied for table services".
+-- Supabase grants table privileges to the anon/authenticated
+-- roles explicitly; RLS still controls which ROWS are visible.
+-- Safe to run multiple times (GRANT is idempotent).
+-- Run AFTER complete_setup.sql.
+-- =============================================================
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+
+GRANT SELECT ON public.services, public.profiles, public.reviews TO anon, authenticated;
+GRANT SELECT ON public.provider_rating_stats TO anon, authenticated;
+
+GRANT INSERT, UPDATE, DELETE ON public.services TO authenticated;
+GRANT INSERT, UPDATE ON public.profiles TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.bookings TO authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.reviews TO authenticated;
+
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;

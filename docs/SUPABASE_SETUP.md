@@ -22,12 +22,32 @@ needed — everything is done with point-and-click plus one SQL script.
 
 `complete_setup.sql` is **fully idempotent** — every statement uses
 `IF NOT EXISTS`, `DROP ... IF EXISTS`, or `CREATE OR REPLACE`. You can safely
-re-run it at any time; it will not duplicate or break anything.
+re-run it at any time; it will not duplicate or break anything. It also
+includes the table `GRANT`s that fix "permission denied" errors.
+
+### Step 1b — Table grants (only if you ran an older setup)
+
+If your database was created before the grants were added (you saw
+`permission denied for table services`), run `supabase/grants.sql` in the
+SQL Editor. Fresh runs of `complete_setup.sql` already include these grants.
+
+### Step 1c — Demo data (recommended for demos)
+
+To populate the app with the original 30 services, demo accounts,
+bookings and reviews:
+
+1. SQL Editor → **New query** → paste `supabase/seed_demo_data.sql` → **Run**.
+2. It's fully idempotent (fixed UUIDs + `ON CONFLICT DO NOTHING`).
+3. To remove everything later, run `supabase/remove_demo_data.sql`.
+
+> `supabase/sample_services.sql` still works but is superseded by the seed
+> script for demo purposes.
 
 > If you already ran an older version of the schema, this one script brings
 > you up to date (it adds `profiles.is_verified`, locks it in the update
-> policy, and adds the booking slot-conflict index). Alternatively, run the
-> smaller incremental file `supabase/task7_updates.sql` instead.
+> policy, adds the booking slot-conflict index, and grants table permissions).
+> Alternatively, run the smaller incremental files `supabase/task7_updates.sql`
+> plus `supabase/grants.sql` instead.
 
 ### What gets created
 
@@ -76,7 +96,21 @@ For demos you usually want instant sign-in without email confirmation:
 
 ---
 
-## Step 4 — Create demo accounts & sample services
+## Step 4 — Demo accounts
+
+**Option A — seeded demo logins (easiest):**
+
+If you ran `supabase/seed_demo_data.sql`, these accounts already exist
+(*demo-only credentials — do not reuse in production*):
+
+| Role | Email | Password |
+|---|---|---|
+| Provider | `demo.provider1@sakhi.demo` … `demo.provider30@sakhi.demo` | `Demo@12345` |
+| Customer | `demo.customer1@sakhi.demo` … `demo.customer3@sakhi.demo` | `Demo@12345` |
+
+Half of the providers are `is_verified = true` and show the ✔ badge.
+
+**Option B — sign up through the app:**
 
 1. Serve the app locally (e.g. VS Code Live Server at `http://127.0.0.1:5500`
    or `python -m http.server 3000`).
@@ -84,11 +118,8 @@ For demos you usually want instant sign-in without email confirmation:
 3. Register a **customer** account (e.g. `customer@example.com`).
 4. Log out, then register a second account choosing **🔧 Provider**
    (e.g. `provider@example.com`).
-5. Still logged in as the provider, open the Supabase **SQL Editor**, create
-   a **New query**, paste the contents of `supabase/sample_services.sql`, and
-   **Run**. It auto-detects your provider account and inserts 10 realistic
-   Indian household services.
-6. Refresh the app — the new listings appear in Browse.
+5. Optionally run `supabase/sample_services.sql` to add listings under your
+   own provider account.
 
 ---
 
