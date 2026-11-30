@@ -662,8 +662,11 @@ function renderBookingCard(b, isProvider) {
         </div>
       </div>
 
+      ${!isProvider && typeof task8TimelineHTML === 'function' ? task8TimelineHTML(b) : ''}
+
       <!-- Actions Area -->
       <div style="display:flex; justify-content:flex-end; gap:10px; align-items:center; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:14px;">
+        ${typeof task8BookingExtras === 'function' ? task8BookingExtras(b, isProvider) : ''}
         ${isProvider ? `
           <!-- Provider Actions -->
           ${b.status === 'pending' ? `

@@ -282,3 +282,15 @@ including a landing-page screenshot (`/screenshots/landing.png`).
 ## �📄 License
 
 This project is developed for the **Sakhi Helper Network**. All rights reserved.
+
+## 🛡️ Safety & Trust (Task 8)
+
+- **Women-safety layer**: per-user emergency contact (owner-only RLS), booking check-in/check-out timestamps enforced by DB triggers, a Safety modal on bookings (WhatsApp share, call contact, SOS → tel:112), and a provider/customer timeline.
+- **Provider Trust Score**: transparent 100-point score (verified 30 + smoothed rating 30 + experience 20 + reliability 10 + check-in usage 10) shown as a badge on cards/detail with a full breakdown.
+- **ID verification + Admin panel**: providers upload government ID to a private `verification-docs` storage bucket; admins approve/reject in `#page-admin`, which syncs `profiles.is_verified` automatically.
+
+> ⚠️ **Demo-level only**: this is NOT a real background check, SOS does **not** contact authorities automatically, and ID documents are reviewed manually by an admin. In an emergency call 112 directly.
+
+**Become admin** (SQL Editor): `insert into public.admin_users (user_id) select id from auth.users where email = '<your email>' on conflict do nothing;`
+
+**Task 8 SQL order**: `task8_updates.sql` (or re-run `complete_setup.sql`) → `grants.sql` → `seed_task8_demo.sql` (optional demo data).

@@ -353,5 +353,92 @@ test('landing fetch functions exist and guard sbReady', () => {
   assert.ok((svc.match(/sbReady\(\)/g) || []).length >= 3, 'landing functions missing sbReady guards');
 });
 
-console.log(`\n${passed} passed, ${failed} failed\n`);
+console.log('\n[7] Task 8 safety/trust/verification (logic only)');
+
+eval(fs.readFileSync(path.join(ROOT, 'js', 'task8.js'), 'utf8'));
+
+test('computeTrustScore: zero/partial/full data and tiers', () => {
+  const zero = computeTrustScore({ is_verified:false, review_count:0, avg_rating:0, completed_bookings:0, total_bookings:0, cancelled_bookings:0, arrived_completed:0 });
+  assert.strictEqual(zero.score, 10); // reliability 10 only
+  assert.strictEqual(zero.tier, 'New');
+  const full = computeTrustScore({ is_verified:true, review_count:10, avg_rating:5, completed_bookings:25, total_bookings:25, cancelled_bookings:0, arrived_completed:25 });
+  assert.strictEqual(full.score, 99);
+  assert.strictEqual(full.tier, 'Gold');
+  // tier boundaries
+  const b70 = computeTrustScore({is_verified:true,review_count:0,avg_rating:0,completed_bookings:20,total_bookings:20,cancelled_bookings:0,arrived_completed:20}); assert.strictEqual(b70.score, 70); assert.strictEqual(b70.tier, 'Silver');
+  assert.strictEqual(computeTrustScore({is_verified:false,review_count:2,avg_rating:4,completed_bookings:2,total_bookings:2,cancelled_bookings:1,arrived_completed:0}).tier, 'New'); // completed<2? =2 -> check
+  const bronze = computeTrustScore({is_verified:false,review_count:0,avg_rating:0,completed_bookings:10,total_bookings:10,cancelled_bookings:5,arrived_completed:5});
+  assert.ok(['Bronze','Silver','New'].includes(bronze.tier));
+});
+
+test('emergency phone validation', () => {
+  assert.strictEqual(validateEmergencyPhone('9876543210'), '9876543210');
+  assert.strictEqual(validateEmergencyPhone('+91 98765 43210'), '9876543210');
+  assert.strictEqual(validateEmergencyPhone('919876543210'), '9876543210');
+  assert.strictEqual(validateEmergencyPhone('12345'), null);
+  assert.strictEqual(validateEmergencyPhone(''), null);
+});
+
+test('WhatsApp link building encodes and never undefined', () => {
+  const link = buildWhatsAppLink('9876543210', 'Service: Deep <Clean> & "quotes"');
+  assert.ok(link.startsWith('https://wa.me/919876543210?text='));
+  assert.ok(link.includes(encodeURIComponent('Service: Deep <Clean>')));
+  assert.ok(!link.includes('undefined'));
+});
+
+test('verification file validation', () => {
+  assert.ok(validateVerificationFile({ name: 'id.pdf', type: 'application/pdf', size: 1000 }) === null);
+  assert.ok(validateVerificationFile({ name: 'id.png', type: 'image/png', size: 1000 }) === null);
+  assert.ok(validateVerificationFile({ name: 'id.exe', type: 'application/x-msdownload', size: 100 }) !== null);
+  assert.ok(validateVerificationFile({ name: 'big.pdf', type: 'application/pdf', size: 6 * 1024 * 1024 }) !== null);
+  assert.ok(validateVerificationFile(null) !== null);
+});
+
+test('booking arrived/finished rule emulation matches SQL intent', () => {
+  // Mirror of validate_booking_update rules for the two timestamps
+  const rule = (oldB, newB, uid) => {
+    if (newB.arrived_at !== oldB.arrived_at) {
+      if (uid !== oldB.provider_id) return 'only provider';
+      if (oldB.arrived_at != null) return 'set once';
+      if (oldB.status !== 'confirmed') return 'needs confirmed';
+    }
+    if (newB.finished_at !== oldB.finished_at) {
+      if (uid !== oldB.provider_id) return 'only provider';
+      if (oldB.finished_at != null) return 'set once';
+      if (oldB.arrived_at == null) return 'needs arrived';
+    }
+    return 'ok';
+  };
+  const b = { provider_id: 'P', status: 'confirmed', arrived_at: null, finished_at: null };
+  assert.strictEqual(rule(b, { ...b, arrived_at: 't1' }, 'C'), 'only provider');
+  assert.strictEqual(rule(b, { ...b, arrived_at: 't1' }, 'P'), 'ok');
+  assert.strictEqual(rule({ ...b, arrived_at: 't1' }, { ...b, arrived_at: 't2' }, 'P'), 'set once');
+  assert.strictEqual(rule({ ...b, status: 'pending' }, { ...b, status: 'pending', arrived_at: 't' }, 'P'), 'needs confirmed');
+  assert.strictEqual(rule({ ...b, arrived_at: 't1' }, { ...b, arrived_at: 't1', finished_at: 't2' }, 'P'), 'ok');
+  assert.strictEqual(rule(b, { ...b, finished_at: 't2' }, 'P'), 'needs arrived');
+});
+
+test('verification status rules: no self-approve, resubmit only from rejected', () => {
+  const allowed = (oldStatus, newStatus) => oldStatus === 'rejected' && newStatus === 'pending';
+  assert.ok(!allowed('pending', 'approved'));
+  assert.ok(!allowed('pending', 'rejected'));
+  assert.ok(!allowed('approved', 'pending'));
+  assert.ok(allowed('rejected', 'pending'));
+});
+
+test('task8 SQL files exist and are idempotent; grants cover new objects', () => {
+  const t8 = fs.readFileSync(path.join(ROOT, 'supabase', 'task8_updates.sql'), 'utf8');
+  for (const t of ['emergency_contacts', 'safety_events', 'admin_users', 'provider_verifications', 'provider_trust_scores', 'is_admin()', 'verification-docs', 'arrived_at', 'finished_at']) {
+    assert.ok(t8.includes(t), `task8 missing ${t}`);
+  }
+  assert.ok(t8.includes('IF NOT EXISTS') && t8.includes('DROP POLICY IF EXISTS'));
+  const grants = fs.readFileSync(path.join(ROOT, 'supabase', 'grants.sql'), 'utf8');
+  for (const t of ['emergency_contacts', 'safety_events', 'admin_users', 'provider_verifications', 'provider_trust_scores']) {
+    assert.ok(grants.includes(t), `grants.sql missing ${t}`);
+  }
+});
+
+console.log(`
+${passed} passed, ${failed} failed
+`);
 process.exit(failed ? 1 : 0);

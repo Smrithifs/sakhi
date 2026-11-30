@@ -353,6 +353,7 @@ function providerCard(p) {
         ` : ''}
         <div class="card-avatar" style="animation-delay:${Math.random() * 2}s; position:relative; z-index:0;">${p.emoji}</div>
         ${p.verified ? '<div class="verified-badge" style="z-index:2;">✔ Verified</div>' : ''}
+        ${typeof getTrustBadge === 'function' ? getTrustBadge(p.provider_id) : ''}
       </div>
       <div class="card-body">
         <div class="card-name" title="${safeName}">${safeName}</div>
@@ -418,8 +419,11 @@ function openDetail(id) {
         <span class="detail-skill">📍 ${safeLocation}</span>
         <span class="detail-skill">👤 ${safeProvider}</span>
         ${p.verified ? '<span class="detail-skill">🛡 Verified</span>' : ''}
+        ${typeof getTrustBadge === 'function' ? getTrustBadge(p.provider_id) : ''}
       </div>
+      <div id="trustScoreCard" style="display:none;margin-top:16px;padding:18px;background:#fff8f5;border:1.5px solid var(--border);border-radius:var(--card-radius);"></div>
     `;
+    if (typeof renderTrustScoreCard === 'function') renderTrustScoreCard(p.provider_id);
   }
 
   // Booking Card

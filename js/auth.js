@@ -34,6 +34,7 @@ async function initAuth() {
     await fetchProfile();
   }
   updateAuthUI();
+  if (typeof task8Init === 'function') task8Init();
 
   // Logged-out visitors land on the marketing page — but never
   // redirect away when an auth link (recovery/confirm) is in the URL.
@@ -606,6 +607,9 @@ function renderProfilePage() {
 
     ${providerServicesHTML}
 
+    ${typeof task8EmergencyContactCard === 'function' ? task8EmergencyContactCard() : ''}
+    ${typeof task8VerificationCard === 'function' ? task8VerificationCard() : ''}
+
     <!-- Edit Profile Form -->
     <div style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;box-shadow:var(--shadow);">
       <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:20px;">✏️ Edit Profile</h3>
@@ -636,6 +640,12 @@ function renderProfilePage() {
 // ───────── Navigation Guard ─────────
 // Called from the patched navigate() — blocks access if not authenticated
 function authGuard(page) {
+  // Admin panel: real security is RLS; this just keeps the UI honest
+  if (page === 'admin' && typeof isAdminUser !== 'undefined' && !isAdminUser) {
+    showToast('🔒', 'Admins only.');
+    navigate('home');
+    return false;
+  }
   // Protected pages that require login
   const protectedPages = ['checkout', 'bookings'];
 

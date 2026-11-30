@@ -190,3 +190,11 @@ WHERE table_schema = 'public'
   AND column_name = 'is_verified';
 ```
 Expected: `boolean`, default `false`.
+
+## Task 8 — Safety, Trust & Verification
+
+Run order: `complete_setup.sql` (includes Task 8) or `task8_updates.sql` → `grants.sql` → optional `seed_task8_demo.sql`.
+
+- **Storage**: a private bucket `verification-docs` (5 MB, JPG/PNG/PDF) is created by the SQL — verify under **Storage** in the dashboard.
+- **Become admin**: SQL Editor → `insert into public.admin_users (user_id) select id from auth.users where email = '<your email>' on conflict do nothing;` then sign out/in. The 🛠️ Admin sidebar item appears only for admins; real access is enforced by RLS.
+- **Demo data**: `seed_task8_demo.sql` stamps check-in times on seeded bookings, adds 2 pending verifications (placeholder paths — "View doc" shows a graceful error) and safety events. Remove with `remove_demo_data.sql`.

@@ -1002,6 +1002,28 @@ html { scroll-behavior: smooth; }
   .lp-stats { display: grid; grid-template-columns: repeat(2, 1fr); }
   .lp-stat { border-bottom: 1px solid var(--border); }
 }
+
+/* ========== TASK 8 (.sf- safety / .ts- trust / .ad- admin) ========== */
+.ts-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+  border: 1.5px solid currentColor; background: rgba(255,255,255,0.9);
+  margin-left: 6px; vertical-align: middle;
+}
+#safetyModal {
+  display: none; position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 20px;
+}
+#safetyModal .modal-card {
+  background: #fff; border-radius: var(--card-radius); padding: 26px;
+  max-width: 420px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+}
+#safetyModal .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+#safetyModal .modal-header h3 { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 800; margin: 0; }
+#safetyModal .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-muted); }
+.ad-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ad-table th { text-align: left; padding: 8px; border-bottom: 2px solid var(--border); color: var(--text-muted); font-size: 11px; text-transform: uppercase; }
+.ad-table td { padding: 8px; border-bottom: 1px solid var(--border); }
 </style>
 </head>
 <body>
@@ -1047,6 +1069,9 @@ html { scroll-behavior: smooth; }
     </div>
     <div class="nav-item" data-auth="logged-in" onclick="navigate('bookings')" style="display:none;">
       <span class="nav-icon">📋</span> Bookings
+    </div>
+    <div class="nav-item" id="adminNavItem" data-auth="logged-in" onclick="navigate('admin')" style="display:none;">
+      <span class="nav-icon">🛠️</span> Admin
     </div>
     <div class="nav-item" data-auth="logged-out" onclick="navigate('login')">
       <span class="nav-icon">🔑</span> Sign In
@@ -1261,6 +1286,9 @@ html { scroll-behavior: smooth; }
 
   </div>
 
+  <!-- ADMIN PAGE (admins only — real security is RLS) -->
+  <div class="page" id="page-admin"></div>
+
   <!-- HOME PAGE -->
   <div class="page active" id="page-home">
 
@@ -1465,6 +1493,17 @@ html { scroll-behavior: smooth; }
   <div class="chat-input-row">
     <input class="chat-input" id="chatInput" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter')sendChat()">
     <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<!-- SAFETY MODAL -->
+<div id="safetyModal" role="dialog" aria-modal="true" aria-labelledby="safetyModalTitle" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; border-radius:var(--card-radius); max-width:420px; width:100%; padding:26px; box-shadow:var(--shadow-lg); border:1.5px solid var(--border);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 id="safetyModalTitle" style="font-family:'Playfair Display',serif; font-size:18px; font-weight:800; margin:0;">🛡️ Safety</h3>
+      <button onclick="closeSafetyModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted);">×</button>
+    </div>
+    <div id="safetyModalBody"></div>
   </div>
 </div>
 
@@ -1682,6 +1721,9 @@ function navigate(page) {
   }
   if(page === 'reset') {
     document.getElementById('page-reset').innerHTML = typeof renderResetPasswordPage === 'function' ? renderResetPasswordPage() : '';
+  }
+  if(page === 'admin') {
+    if (typeof renderAdminPage === 'function') renderAdminPage();
   }
   if(page === 'landing') {
     if (typeof renderLandingStatic === 'function') renderLandingStatic();
@@ -2129,11 +2171,12 @@ function sendChatMsg(msg) {
   document.getElementById('chatInput').value = '';
 }
 </script>
-<script src="js/vendor/supabase.js?v=9"></script>
-<script src="js/supabase-config.js?v=9"></script>
-<script src="js/auth.js?v=9"></script>
-<script src="js/services.js?v=9"></script>
-<script src="js/bookings.js?v=9"></script>
-<script src="js/reviews.js?v=9"></script>
+<script src="js/vendor/supabase.js?v=10"></script>
+<script src="js/supabase-config.js?v=10"></script>
+<script src="js/auth.js?v=10"></script>
+<script src="js/services.js?v=10"></script>
+<script src="js/bookings.js?v=10"></script>
+<script src="js/reviews.js?v=10"></script>
+<script src="js/task8.js?v=10"></script>
 </body>
 </html>
