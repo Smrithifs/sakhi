@@ -37,15 +37,19 @@ for (let n = 1; n <= 3; n++) {
 function userRow(u) {
   const meta = JSON.stringify({ full_name: u.name, phone: '', role: u.role }).replace(/'/g, "''");
   const appMeta = JSON.stringify({ provider: 'email', providers: ['email'] }).replace(/'/g, "''");
+  // 16 columns = 16 expressions. phone omitted (UNIQUE constraint —
+  // NULL/default is correct). Token/change fields = '' (GoTrue-safe).
   return `  ('${u.id}', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', '${u.email}',
    crypt('Demo@12345', gen_salt('bf')), now(), now(), now(),
    '${appMeta}'::jsonb, '${meta}'::jsonb,
-   '', '', '', '', '', '')`;
+   '', '', '', '', '')`;
 }
 
 function identityRow(u) {
   const data = JSON.stringify({ sub: u.id, email: u.email }).replace(/'/g, "''");
-  return `  ('${I(u.n)}', '${u.id}', '${u.id}', '${data}'::jsonb, 'email', '${u.email}', now(), now(), now())`;
+  // email column omitted — identity_data already carries it and the
+  // column does not exist on older Supabase versions.
+  return `  ('${I(u.n)}', '${u.id}', '${u.id}', '${data}'::jsonb, 'email', now(), now(), now())`;
 }
 
 // ── services ──
@@ -115,15 +119,14 @@ INSERT INTO auth.users (
   email_confirmed_at, created_at, updated_at,
   raw_app_meta_data, raw_user_meta_data,
   confirmation_token, recovery_token,
-  email_change, email_change_token_new, email_change_token_current,
-  reauthentication_token, phone
+  email_change_token_new, email_change, reauthentication_token
 )
 VALUES
 ${users.map(userRow).join(',\n')}
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO auth.identities (
-  id, user_id, provider_id, identity_data, provider, email,
+  id, user_id, provider_id, identity_data, provider,
   last_sign_in_at, created_at, updated_at
 )
 VALUES

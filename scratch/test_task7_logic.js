@@ -215,5 +215,63 @@ test('grants.sql exists and matches real table names', () => {
   assert.ok(complete.includes('GRANT SELECT ON public.services'), 'complete_setup.sql missing grants section');
 });
 
+console.log('\n[5] Seed INSERT column/expression counts (logic only)');
+
+// Split a VALUES body into top-level tuples and count expressions per row
+// (handles nested parens inside jsonb/function calls crudely but safely
+// for this file's known-simple expressions).
+function countTopLevelCommas(s) {
+  let depth = 0, commas = 0, inStr = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) { if (ch === "'") { if (s[i + 1] === "'") { i++; } else inStr = false; } continue; }
+    if (ch === "'") { inStr = true; continue; }
+    if (ch === '(' || ch === '[' || ch === '{') depth++;
+    else if (ch === ')' || ch === ']' || ch === '}') depth--;
+    else if (ch === ',' && depth === 0) commas++;
+  }
+  return commas + 1;
+}
+
+function checkInsert(sql, tableLabel) {
+  const re = new RegExp(`INSERT INTO ${tableLabel} \\(([\\s\\S]*?)\\)\\s*VALUES\\s*([\\s\\S]*?)ON CONFLICT`, '');
+  const m = sql.match(re);
+  assert.ok(m, `could not parse INSERT INTO ${tableLabel}`);
+  const colCount = countTopLevelCommas(m[1]);
+  // split rows on '),\n  (' boundaries — rows start with two spaces + '('
+  const rows = m[2].split(/\),\s*\n\s*\(/).map(r => r.replace(/^\(/, '').replace(/\)$/, ''));
+  rows.forEach((row, i) => {
+    const exprs = countTopLevelCommas(row);
+    assert.strictEqual(exprs, colCount, `${tableLabel} row ${i + 1}: ${exprs} expressions vs ${colCount} columns`);
+  });
+  return { colCount, rowCount: rows.length };
+}
+
+test('auth.users: every row matches column count', () => {
+  const seed = fs.readFileSync(path.join(ROOT, 'supabase', 'seed_demo_data.sql'), 'utf8');
+  const r = checkInsert(seed, 'auth\\.users');
+  assert.strictEqual(r.rowCount, 33);
+});
+
+test('auth.identities: every row matches column count', () => {
+  const seed = fs.readFileSync(path.join(ROOT, 'supabase', 'seed_demo_data.sql'), 'utf8');
+  const r = checkInsert(seed, 'auth\\.identities');
+  assert.strictEqual(r.rowCount, 33);
+});
+
+test('services/bookings/reviews: every row matches column count', () => {
+  const seed = fs.readFileSync(path.join(ROOT, 'supabase', 'seed_demo_data.sql'), 'utf8');
+  assert.strictEqual(checkInsert(seed, 'public\\.services').rowCount, 30);
+  assert.strictEqual(checkInsert(seed, 'public\\.bookings').rowCount, 10);
+  assert.strictEqual(checkInsert(seed, 'public\\.reviews').rowCount, 10);
+});
+
+test('no NULL phone or missing token fields in auth.users rows', () => {
+  const seed = fs.readFileSync(path.join(ROOT, 'supabase', 'seed_demo_data.sql'), 'utf8');
+  const usersBlock = seed.slice(seed.indexOf('INSERT INTO auth.users'), seed.indexOf('ON CONFLICT', seed.indexOf('INSERT INTO auth.users')));
+  assert.ok(!/phone\s*,/.test(usersBlock.split(')')[0]), 'phone column should be omitted');
+  assert.ok(usersBlock.includes("'', '', '', '', ''"), 'expected 5 empty-string token fields per row');
+});
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);
