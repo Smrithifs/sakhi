@@ -198,3 +198,15 @@ Run order: `complete_setup.sql` (includes Task 8) or `task8_updates.sql` → `gr
 - **Storage**: a private bucket `verification-docs` (5 MB, JPG/PNG/PDF) is created by the SQL — verify under **Storage** in the dashboard.
 - **Become admin**: SQL Editor → `insert into public.admin_users (user_id) select id from auth.users where email = '<your email>' on conflict do nothing;` then sign out/in. The 🛠️ Admin sidebar item appears only for admins; real access is enforced by RLS.
 - **Demo data**: `seed_task8_demo.sql` stamps check-in times on seeded bookings, adds 2 pending verifications (placeholder paths — "View doc" shows a graceful error) and safety events. Remove with `remove_demo_data.sql`.
+
+## Admin access (updated)
+
+The admin panel now lives **inside the Profile page** — there is no sidebar
+or bottom-nav Admin item. Once your account is in `admin_users`, sign out
+and sign in again; your Profile page will show a 🛠️ Admin badge and an
+**Admin Dashboard** section (pending verifications, reviewed history,
+providers with trust scores + revoke, safety log, counters).
+
+Useful one-off queries (verify tables, RLS, triggers, counts, make/remove
+admin, confirm email, verify provider) are saved in
+`docs/USEFUL_QUERIES.sql` — placeholders only, safe to copy-paste.

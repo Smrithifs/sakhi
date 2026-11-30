@@ -5,19 +5,64 @@
 // =============================================================
 
 var isAdminUser = false;
+var isAdminResolved = false;   // true once rpc('is_admin') has answered
 var trustScoresCache = {};
+var trustScoresError = false;
 var emergencyContactCache;   // undefined = still loading, null = none set
+var emergencyContactError = false;
 var currentVerification;     // undefined = still loading, null = none
+var currentVerificationError = false;
+
+// 10s timeout wrapper — widgets must NEVER stay in a loading state
+function sbTimeout(promise, ms) {
+  ms = ms || 10000;
+  return Promise.race([
+    promise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('Request timed out after ' + ms + 'ms')), ms))
+  ]);
+}
+
+// Pure widget-state decision (unit-testable): loading | error | empty | ready
+function task8WidgetState({ loading, error, hasData }) {
+  if (loading) return 'loading';
+  if (error) return 'error';
+  return hasData ? 'ready' : 'empty';
+}
+
+// Pure profile-header label decision (unit-testable)
+function profileRoleLabel(isAdmin, role) {
+  const r = role === 'provider' ? 'Provider' : 'Customer';
+  if (isAdmin) return { primary: '🛠️ Admin', secondary: 'Admin · also a ' + r };
+  return { primary: (role === 'provider' ? '🔧 Service Provider' : '⭐ Customer'), secondary: null };
+}
+
+// Pure admin-route decision (unit-testable): where navigate('admin') lands
+function adminRouteTarget(isAdmin) { return isAdmin ? 'profile' : 'home'; }
+// Admin UI is visible ONLY when is_admin() resolved true — never while resolving
+function shouldShowAdminUI(isAdmin, resolved) { return resolved === true && isAdmin === true; }
 
 // ───────── Admin check ─────────
 async function checkIsAdmin() {
   isAdminUser = false;
-  if (!currentUser || !sbReady()) { updateAdminNav(); return; }
+  isAdminResolved = false;
+  if (!currentUser || !sbReady()) {
+    isAdminResolved = true;
+    updateAdminNav();
+    if (currentPage === 'profile' && typeof renderProfilePage === 'function') renderProfilePage();
+    return;
+  }
   try {
-    const { data, error } = await sbClient.rpc('is_admin');
-    isAdminUser = !error && data === true;
-  } catch (e) { isAdminUser = false; }
+    const { data, error } = await sbTimeout(sbClient.rpc('is_admin'), 10000);
+    if (error) throw error;
+    isAdminUser = data === true;
+  } catch (e) {
+    isAdminUser = false;
+    console.error('[Sakhi] is_admin check failed:', e);
+  }
+  isAdminResolved = true;
   updateAdminNav();
+  // Refresh profile page so the Admin badge/dashboard appears/disappears
+  if (currentPage === 'profile' && typeof renderProfilePage === 'function') renderProfilePage();
 }
 function updateAdminNav() {
   const el = document.getElementById('adminNavItem');
@@ -48,13 +93,14 @@ const TIER_META = {
 };
 
 async function fetchTrustScores() {
-  if (!sbReady()) return;
+  trustScoresError = false;
+  if (!sbReady()) { trustScoresError = true; return; }
   try {
-    const { data, error } = await sbClient.from('provider_trust_scores').select('*');
+    const { data, error } = await sbTimeout(sbClient.from('provider_trust_scores').select('*'), 10000);
     if (error) throw error;
     trustScoresCache = {};
     (data || []).forEach(r => { trustScoresCache[r.provider_id] = r; });
-  } catch (e) { console.warn('[Sakhi] Trust scores unavailable:', e); }
+  } catch (e) { trustScoresError = true; console.warn('[Sakhi] Trust scores unavailable:', e); }
 }
 function getTrustBadge(providerId) {
   const t = trustScoresCache[providerId];
@@ -70,12 +116,18 @@ function validateEmergencyPhone(phone) {
   return /^\d{10}$/.test(national) ? national : null;
 }
 async function fetchEmergencyContact() {
-  if (!currentUser || !sbReady()) return null;
+  if (!currentUser || !sbReady()) { emergencyContactCache = null; emergencyContactError = false; return null; }
   try {
-    const { data, error } = await sbClient.from('emergency_contacts').select('*').eq('user_id', currentUser.id).maybeSingle();
-    if (error) return null;
+    const { data, error } = await sbTimeout(
+      sbClient.from('emergency_contacts').select('*').eq('user_id', currentUser.id).maybeSingle(), 10000);
+    if (error) throw error;
+    emergencyContactError = false;
     return data;
-  } catch (e) { return null; }
+  } catch (e) {
+    emergencyContactError = true;
+    console.error('[Sakhi] Emergency contact load failed:', e);
+    return null;
+  }
 }
 async function saveEmergencyContact(name, phone, relationship) {
   const national = validateEmergencyPhone(phone);
@@ -90,14 +142,16 @@ async function saveEmergencyContact(name, phone, relationship) {
 }
 function task8EmergencyContactCard() {
   if (!currentUser || (currentProfile?.role || 'customer') !== 'customer') return '';
-  if (emergencyContactCache === undefined) return '<div class="sf-card" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:24px;margin-bottom:24px;color:var(--text-muted);font-size:13px;">Loading emergency contact…</div>';
-  const c = emergencyContactCache;
+  const state = task8WidgetState({ loading: emergencyContactCache === undefined, error: emergencyContactError, hasData: !!c });
+  if (state === 'loading') return '<div class="sf-card" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:24px;margin-bottom:24px;color:var(--text-muted);font-size:13px;">Loading emergency contact…</div>';
+  const loadNote = emergencyContactError ? '<p style="font-size:12px;color:#e65100;margin-bottom:10px;">⚠️ Couldn\'t load your saved contact. You can still add one.</p>' : '';
   const safeName = c ? escapeHTML(c.contact_name) : '';
   const safeRel = c ? escapeHTML(c.relationship || '') : '';
   return `
   <div class="sf-card" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:24px;margin-bottom:24px;">
     <h3 style="font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:6px;">🛡️ Emergency Contact</h3>
     <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">Someone we can reach if you ever need help. Only you can see this.</p>
+    ${loadNote}
     ${c ? `
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
         <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;">📞</div>
@@ -219,17 +273,25 @@ function task8BookingExtras(b, isProvider) {
 
 // ───────── Provider verification card (profile page) ─────────
 async function loadMyVerification() {
-  if (!currentUser || !sbReady()) return;
+  if (!currentUser || !sbReady()) { currentVerification = null; currentVerificationError = false; return; }
   try {
-    const { data, error } = await sbClient.from('provider_verifications').select('*').eq('provider_id', currentUser.id).maybeSingle();
-    if (!error) currentVerification = data;
-  } catch (e) {}
+    const { data, error } = await sbTimeout(
+      sbClient.from('provider_verifications').select('*').eq('provider_id', currentUser.id).maybeSingle(), 10000);
+    if (error) throw error;
+    currentVerificationError = false;
+    currentVerification = data;
+  } catch (e) {
+    currentVerificationError = true;
+    currentVerification = null;
+    console.error('[Sakhi] Verification status load failed:', e);
+  }
 }
 function task8VerificationCard() {
   if (!currentUser || (currentProfile?.role || 'customer') !== 'provider') return '';
   if (currentVerification === undefined) return '<div class="ts-card" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:24px;margin-bottom:24px;color:var(--text-muted);font-size:13px;">Loading verification status…</div>';
   const v = currentVerification;
   const verified = currentProfile?.is_verified === true;
+  const verifNote = currentVerificationError ? '<p style="font-size:12px;color:#e65100;margin-bottom:10px;">⚠️ Couldn\'t load your verification status. You can still submit.</p>' : '';
   let statusHtml;
   if (verified && (!v || v.status === 'approved')) {
     statusHtml = `<div style="color:#2e7d32;font-weight:700;font-size:14px;margin-bottom:10px;">✅ Verified Provider</div>`;
@@ -244,6 +306,7 @@ function task8VerificationCard() {
   return `
   <div class="ts-card" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:24px;margin-bottom:24px;">
     <h3 style="font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:14px;">✅ Get Verified</h3>
+    ${verifNote}
     ${statusHtml}
     ${canSubmit ? `
       <div class="form-group"><label class="form-label">ID Document Type</label>
@@ -318,10 +381,12 @@ function renderTrustScoreCard(providerId) {
   el.style.display = 'block';
 }
 
-// ───────── Admin panel ─────────
+// ───────── Admin panel (mounted inside Profile page; #page-admin kept as unused fallback) ─────────
 var adminTab = 'pending';
-async function renderAdminPage() {
-  const el = document.getElementById('page-admin');
+var adminRootEl = null;
+async function renderAdminPage(rootEl) {
+  const el = rootEl || document.getElementById('page-admin');
+  adminRootEl = el;
   if (!el) return;
   if (!currentUser) { el.innerHTML = '<div class="section" style="text-align:center;padding:60px 20px;"><h2>Please sign in</h2></div>'; return; }
   if (!isAdminUser) {
@@ -344,16 +409,13 @@ async function renderAdminPage() {
   await loadAdminCounters();
   await loadAdminTab();
 }
-function adminSetTab(t) { adminTab = t; document.querySelectorAll('#page-admin .filter-chip').forEach(c => c.classList.remove('active')); renderAdminPage(); }
+function adminSetTab(t) { adminTab = t; if (adminRootEl) adminRootEl.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active')); renderAdminPage(adminRootEl); }
+function adminRetry() { if (adminRootEl) renderAdminPage(adminRootEl); }
+function adminErr(msg) { return `<div style="background:#fff;border:1.5px solid #e57373;border-radius:var(--card-radius);padding:20px;text-align:center;"><p style="color:#c62828;font-size:13px;margin-bottom:10px;">${escapeHTML(msg || 'Failed to load.')}</p><button class="book-btn" style="padding:9px 18px;font-size:13px;" onclick="adminRetry()">↻ Retry</button></div>`; }
 async function loadAdminCounters() {
   const box = document.getElementById('adminCounters');
-  if (!box || !sbReady()) return;
-  const q = (t, f) => sbClient.from(t).select('id', f || { count: 'exact', head: true });
-  try {
-    const [users, provs, books, pend, sos] = await Promise.all([
-      q('profiles'), q('profiles', { count: 'exact', head: true }).eq ? null : null
-    ]);
-  } catch(e) {}
+  if (!box) return;
+  if (!sbReady()) { box.innerHTML = adminErr('Not connected to server.'); return; }
   try {
     const [u, p, b, v, s] = await Promise.all([
       sbClient.from('profiles').select('id', { count: 'exact', head: true }),
@@ -373,8 +435,8 @@ async function loadAdminTab() {
     const status = adminTab === 'pending' ? 'pending' : null;
     let q = sbClient.from('provider_verifications').select('id, provider_id, id_type, status, admin_note, submitted_at, document_path').order('submitted_at', { ascending: false }).limit(50);
     if (status) q = q.eq('status', status); else q = q.neq('status', 'pending');
-    const { data, error } = await q;
-    if (error) { box.innerHTML = `<p style="color:#c62828;">${escapeHTML(error.message)}</p>`; return; }
+    const { data, error } = await sbTimeout(q, 10000);
+    if (error) { box.innerHTML = adminErr(error.message); return; }
     const rows = data || [];
     if (!rows.length) { box.innerHTML = `<div style="text-align:center;padding:40px;color:var(--text-muted);background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);">No ${adminTab} verifications.</div>`; return; }
     // fetch provider names
@@ -411,8 +473,8 @@ async function loadAdminTab() {
       </div>`;
     }).join('') : '<p style="color:var(--text-muted);text-align:center;padding:30px;">No providers.</p>';
   } else if (adminTab === 'safety') {
-    const { data, error } = await sbClient.from('safety_events').select('id, booking_id, user_id, event_type, created_at').order('created_at', { ascending: false }).limit(50);
-    if (error) { box.innerHTML = `<p style="color:#c62828;">${escapeHTML(error.message)}</p>`; return; }
+    const { data, error } = await sbTimeout(sbClient.from('safety_events').select('id, booking_id, user_id, event_type, created_at').order('created_at', { ascending: false }).limit(50), 10000);
+    if (error) { box.innerHTML = adminErr(error.message); return; }
     const rows = data || [];
     if (!rows.length) { box.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:30px;">No safety events yet.</p>'; return; }
     const uids = [...new Set(rows.map(r => r.user_id))];

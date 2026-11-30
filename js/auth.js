@@ -306,13 +306,15 @@ function updateAuthUI() {
     sidebarProfileName.textContent = isLoggedIn ? displayName : 'Guest';
   }
 
-  // Sidebar profile badge
+  // Sidebar profile badge (Admin takes precedence once resolved)
   const sidebarBadge = document.querySelector('.sidebar-profile .profile-badge');
   if (sidebarBadge) {
-    sidebarBadge.textContent = isLoggedIn
-      ? (userRole === 'provider' ? '🔧 Service Provider' : '⭐ Customer')
-      : '🔑 Sign In';
+    if (!isLoggedIn) sidebarBadge.textContent = '🔑 Sign In';
+    else if (typeof profileRoleLabel === 'function') sidebarBadge.textContent = profileRoleLabel(isAdminUser === true, userRole).primary;
+    else sidebarBadge.textContent = userRole === 'provider' ? '🔧 Service Provider' : '⭐ Customer';
   }
+  // Re-check admin status on every auth state change (cached per session)
+  if (isLoggedIn && typeof checkIsAdmin === 'function') checkIsAdmin();
 
   // Profile page name
   const profilePageName = document.getElementById('profilePageName');
@@ -489,7 +491,11 @@ function renderProfilePage() {
   const userRole    = currentProfile?.role || 'customer';
   const phone       = currentProfile?.phone || '';
   const address     = currentProfile?.address || '';
-  const roleBadge   = userRole === 'provider' ? '🔧 Service Provider' : '⭐ Customer';
+  const roleInfo    = (typeof profileRoleLabel === 'function')
+    ? profileRoleLabel(isAdminUser === true, userRole)
+    : { primary: userRole === 'provider' ? '🔧 Service Provider' : '⭐ Customer', secondary: null };
+  const roleBadge   = roleInfo.primary;
+  const roleBadgeSub = roleInfo.secondary;
 
   let providerServicesHTML = '';
   if (userRole === 'provider') {
@@ -571,7 +577,7 @@ function renderProfilePage() {
       </div>
       <div style="flex:1;">
         <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:800;" id="profilePageName">${displayName}</div>
-        <div style="color:var(--primary);font-weight:600;margin-top:2px;">${roleBadge}</div>
+        <div style="color:var(--primary);font-weight:600;margin-top:2px;">${roleBadge}${roleBadgeSub ? ` <span style="font-size:11px;color:var(--text-muted);font-weight:500;">· ${roleBadgeSub}</span>` : ''}</div>
         <div style="color:var(--text-muted);font-size:13px;margin-top:4px;">📧 ${currentUser.email}</div>
         ${phone ? `<div style="color:var(--text-muted);font-size:13px;margin-top:2px;">📱 ${phone}</div>` : ''}
         ${address ? `<div style="color:var(--text-muted);font-size:13px;margin-top:2px;">📍 ${address}</div>` : ''}
@@ -595,7 +601,7 @@ function renderProfilePage() {
       </div>
       <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px;text-align:center;">
         <div style="font-size:28px;margin-bottom:8px;">🏷</div>
-        <div style="font-weight:700;font-size:15px;">${userRole === 'provider' ? 'Provider' : 'Customer'}</div>
+        <div style="font-weight:700;font-size:15px;">${isAdminUser === true ? 'Admin' : (userRole === 'provider' ? 'Provider' : 'Customer')}</div>
         <div style="font-size:12px;color:var(--text-muted);">Account Type</div>
       </div>
       <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px;text-align:center;">
@@ -606,6 +612,8 @@ function renderProfilePage() {
     </div>
 
     ${providerServicesHTML}
+
+    ${typeof shouldShowAdminUI === 'function' && shouldShowAdminUI(isAdminUser, isAdminResolved) ? '<div id="profileAdminMount" style="margin-bottom:24px;"></div>' : ''}
 
     ${typeof task8EmergencyContactCard === 'function' ? task8EmergencyContactCard() : ''}
     ${typeof task8VerificationCard === 'function' ? task8VerificationCard() : ''}
@@ -635,15 +643,21 @@ function renderProfilePage() {
       </form>
     </div>
   `;
+
+  // Mount the admin dashboard inside the profile page (admins only)
+  const adminMount = document.getElementById('profileAdminMount');
+  if (adminMount && typeof renderAdminPage === 'function') {
+    renderAdminPage(adminMount);
+  }
 }
 
 // ───────── Navigation Guard ─────────
 // Called from the patched navigate() — blocks access if not authenticated
 function authGuard(page) {
-  // Admin panel: real security is RLS; this just keeps the UI honest
-  if (page === 'admin' && typeof isAdminUser !== 'undefined' && !isAdminUser) {
-    showToast('🔒', 'Admins only.');
-    navigate('home');
+  // Admin panel lives inside Profile; any 'admin' route redirects appropriately
+  if (page === 'admin') {
+    const target = (typeof adminRouteTarget === 'function') ? adminRouteTarget(isAdminUser === true) : 'home';
+    navigate(target);
     return false;
   }
   // Protected pages that require login

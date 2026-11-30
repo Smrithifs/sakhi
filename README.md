@@ -294,3 +294,7 @@ This project is developed for the **Sakhi Helper Network**. All rights reserved.
 **Become admin** (SQL Editor): `insert into public.admin_users (user_id) select id from auth.users where email = '<your email>' on conflict do nothing;`
 
 **Task 8 SQL order**: `task8_updates.sql` (or re-run `complete_setup.sql`) → `grants.sql` → `seed_task8_demo.sql` (optional demo data).
+
+### Admin panel
+
+Admins (rows in `public.admin_users`) see a 🛠️ Admin badge and an **Admin Dashboard** section inside their Profile page — no sidebar item. Add yourself via SQL Editor (`docs/USEFUL_QUERIES.sql` has the query), then **sign out and sign in again**. See `docs/USEFUL_QUERIES.sql` for table/RLS/trigger checks, counts, and provider management queries.

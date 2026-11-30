@@ -23,6 +23,8 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
 -- ── Task 8 grants ──
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.emergency_contacts TO authenticated;
 GRANT SELECT, INSERT ON public.safety_events TO authenticated;
-GRANT SELECT ON public.admin_users TO authenticated;
+-- admin_users intentionally has NO grant to authenticated:
+-- is_admin() is SECURITY DEFINER and admins are managed via SQL Editor.
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.provider_verifications TO authenticated;
 GRANT SELECT ON public.provider_trust_scores TO anon, authenticated;

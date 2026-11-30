@@ -1044,3 +1044,9 @@ SELECT
 FROM scored;
 
 GRANT SELECT ON public.provider_trust_scores TO anon, authenticated;
+
+-- ── Task 8 table grants (mirrors grants.sql) ──
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.emergency_contacts TO authenticated;
+GRANT SELECT, INSERT ON public.safety_events TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.provider_verifications TO authenticated;

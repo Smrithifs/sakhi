@@ -438,6 +438,59 @@ test('task8 SQL files exist and are idempotent; grants cover new objects', () =>
   }
 });
 
+console.log('\n[8] Task 8 follow-up: loaders, admin-in-profile (logic only)');
+
+// re-eval latest task8.js + auth.js for new pure helpers
+eval(fs.readFileSync(path.join(ROOT, 'js', 'task8.js'), 'utf8'));
+
+test('task8WidgetState covers loading/error/empty/ready', () => {
+  assert.strictEqual(task8WidgetState({loading:true,error:false,hasData:true}), 'loading');
+  assert.strictEqual(task8WidgetState({loading:false,error:true,hasData:false}), 'error');
+  assert.strictEqual(task8WidgetState({loading:false,error:false,hasData:false}), 'empty');
+  assert.strictEqual(task8WidgetState({loading:false,error:false,hasData:true}), 'ready');
+});
+
+test('profileRoleLabel: admin vs customer vs provider', () => {
+  assert.deepStrictEqual(profileRoleLabel(true, 'customer'), { primary: '🛠️ Admin', secondary: 'Admin · also a Customer' });
+  assert.deepStrictEqual(profileRoleLabel(true, 'provider'), { primary: '🛠️ Admin', secondary: 'Admin · also a Provider' });
+  assert.strictEqual(profileRoleLabel(false, 'customer').primary, '⭐ Customer');
+  assert.strictEqual(profileRoleLabel(false, 'provider').primary, '🔧 Service Provider');
+  assert.strictEqual(profileRoleLabel(false, 'customer').secondary, null);
+});
+
+test('adminRouteTarget + shouldShowAdminUI decisions', () => {
+  assert.strictEqual(adminRouteTarget(true), 'profile');
+  assert.strictEqual(adminRouteTarget(false), 'home');
+  assert.strictEqual(shouldShowAdminUI(true, true), true);
+  assert.strictEqual(shouldShowAdminUI(true, false), false);   // still resolving -> hidden
+  assert.strictEqual(shouldShowAdminUI(false, true), false);   // non-admin -> hidden
+  assert.strictEqual(shouldShowAdminUI(false, false), false);
+});
+
+test('no sidebar/bottom-nav admin item; admin lives in profile', () => {
+  assert.ok(!html.includes('adminNavItem'), 'sidebar admin item still present');
+  assert.ok(!html.includes("navigate('admin')"), 'admin route still linked in nav');
+  assert.ok(html.includes('id="profileAdminMount"') === false, 'mount is injected by JS, not static HTML');
+  const authSrc = fs.readFileSync(path.join(ROOT, 'js', 'auth.js'), 'utf8');
+  assert.ok(authSrc.includes('profileAdminMount'), 'profile admin mount missing');
+  assert.ok(authSrc.includes('adminRouteTarget'), 'admin route redirect missing');
+});
+
+test('loaders have timeout + error fallback (no stuck loading)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js', 'task8.js'), 'utf8');
+  assert.ok(src.includes('sbTimeout('), 'sbTimeout helper missing');
+  assert.ok((src.match(/sbTimeout\(/g) || []).length >= 5, 'not all async calls wrapped');
+  assert.ok(src.includes("load your saved contact"), 'emergency contact error note missing');
+  assert.ok(src.includes('adminErr('), 'admin error+retry helper missing');
+  assert.ok(src.includes('console.error'), 'errors must be logged');
+});
+
+test('admin_users has no direct grant; is_admin execute granted', () => {
+  const grants = fs.readFileSync(path.join(ROOT, 'supabase', 'grants.sql'), 'utf8');
+  assert.ok(!/GRANT\s+\w+.*admin_users/i.test(grants), 'admin_users should have no direct grant');
+  assert.ok(grants.includes('GRANT EXECUTE ON FUNCTION public.is_admin()'), 'is_admin execute grant missing');
+});
+
 console.log(`
 ${passed} passed, ${failed} failed
 `);
