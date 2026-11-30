@@ -273,5 +273,85 @@ test('no NULL phone or missing token fields in auth.users rows', () => {
   assert.ok(usersBlock.includes("'', '', '', '', ''"), 'expected 5 empty-string token fields per row');
 });
 
+console.log('\n[6] Landing page routing & formatting (logic only)');
+
+// escapeHTML stub (same implementation as js/supabase-config.js)
+globalThis.escapeHTML = function (str) {
+  return String(str == null ? '' : str).replace(/[&<>'"]/g, tag => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  }[tag] || tag));
+};
+
+// Load auth.js + services.js pure functions (no DOM/Supabase calls made)
+eval(fs.readFileSync(path.join(ROOT, 'js', 'auth.js'), 'utf8'));
+eval(fs.readFileSync(path.join(ROOT, 'js', 'services.js'), 'utf8'));
+
+const GH_PAGES_URL = 'https://smrithifs.github.io/sakhi/';
+const LOCAL_URL = 'http://127.0.0.1:5500/';
+
+test('logged out on home -> landing', () => {
+  assert.strictEqual(landingRedirectTarget(null, 'home', GH_PAGES_URL), 'landing');
+  assert.strictEqual(landingRedirectTarget(null, 'home', LOCAL_URL), 'landing');
+});
+
+test('logged in on home -> no redirect (straight to home)', () => {
+  assert.strictEqual(landingRedirectTarget({ id: 'u1' }, 'home', GH_PAGES_URL), null);
+});
+
+test('logged out but not on home -> no redirect', () => {
+  assert.strictEqual(landingRedirectTarget(null, 'browse', GH_PAGES_URL), null);
+  assert.strictEqual(landingRedirectTarget(null, 'login', GH_PAGES_URL), null);
+});
+
+test('auth-link URLs are never hijacked', () => {
+  assert.strictEqual(landingRedirectTarget(null, 'home', GH_PAGES_URL + '?code=abc123'), null);
+  assert.strictEqual(landingRedirectTarget(null, 'home', GH_PAGES_URL + '#type=recovery'), null);
+  assert.strictEqual(landingRedirectTarget(null, 'home', GH_PAGES_URL + '?type=signup'), null);
+});
+
+test('post-login/signup navigates home (landing in redirect list)', () => {
+  const authSrc = fs.readFileSync(path.join(ROOT, 'js', 'auth.js'), 'utf8');
+  assert.ok(/\['login', 'signup', 'forgot', 'landing'\]\.includes\(currentPage\)/.test(authSrc), 'SIGNED_IN redirect list missing landing');
+  assert.ok(/navigate\('landing'\)/.test(authSrc), 'logout does not navigate to landing');
+  assert.ok(/function goProviderSignup/.test(authSrc), 'goProviderSignup missing');
+});
+
+test('landing page container, navbar and mode CSS exist', () => {
+  assert.ok(html.includes('id="page-landing"'));
+  assert.ok(html.includes('lp-navbar') && html.includes('lp-mode'));
+  assert.ok(html.includes('lpCatGrid') && html.includes('lpFeaturedGrid') && html.includes('lpTestiGrid'));
+  assert.ok(html.includes('lpStatsStrip'));
+});
+
+test('formatLandingStats: empty, partial and full data', () => {
+  assert.strictEqual(formatLandingStats({ services: 0, providers: 0, reviews: 0, avg: null }), null);
+  assert.strictEqual(formatLandingStats({ services: null, providers: null, reviews: null, avg: null }), null);
+  const partial = formatLandingStats({ services: 5, providers: 0, reviews: 0, avg: null });
+  assert.ok(partial && partial.includes('5+') && partial.includes('—'), 'partial stats wrong');
+  const full = formatLandingStats({ services: 30, providers: 30, reviews: 10, avg: 4.6 });
+  assert.ok(full.includes('30+') && full.includes('10+') && full.includes('4.6 ⭐'), 'full stats wrong');
+});
+
+test('formatTestimonialCard escapes user text', () => {
+  const evil = '<img src=x onerror=alert(1)>“quoted”';
+  const card = formatTestimonialCard(
+    { rating: 5, comment: evil, customer: { full_name: 'Asha <b>Rao</b>' }, provider: { full_name: 'Sunita Devi' } },
+    'Deep <Cleaning>'
+  );
+  assert.ok(!card.includes('<img') && !card.includes('<b>'), 'unescaped HTML in testimonial');
+  assert.ok(card.includes('&lt;img') && card.includes('&#39;') === false); // &lt; present
+  assert.ok(card.includes('⭐⭐⭐⭐⭐'));
+  const noComment = formatTestimonialCard({ rating: 3, comment: null, customer: null, provider: null }, null);
+  assert.ok(noComment.includes('without a written review') && noComment.includes('a Sakhi service'));
+});
+
+test('landing fetch functions exist and guard sbReady', () => {
+  const svc = fs.readFileSync(path.join(ROOT, 'js', 'services.js'), 'utf8');
+  for (const fn of ['fetchLandingData', 'fetchLandingStats', 'fetchLandingTestimonials', 'renderLandingFeatured', 'renderLandingStatic', 'formatLandingStats', 'formatTestimonialCard']) {
+    assert.ok(svc.includes(`function ${fn}`), `missing ${fn}`);
+  }
+  assert.ok((svc.match(/sbReady\(\)/g) || []).length >= 3, 'landing functions missing sbReady guards');
+});
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);

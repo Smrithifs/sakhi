@@ -37,6 +37,7 @@ The platform provides a seamless, secure, role-based experience for both **Custo
 - **Feature 4: Provider Dashboard Performance Stats**: Header stats on provider bookings dashboard displaying Total Bookings, Pending, Confirmed, Completed, Total Earnings (₹), Unpaid Dues (₹), Provider Rating & Review counts, and Active Listings count with graceful zero-handling.
 
 ### 🌐 Platform Utilities
+- **Landing Page**: Logged-out visitors see a marketing landing page first (hero, live stats, categories, how-it-works, featured providers, testimonials, provider CTA) with the same design system; logged-in users go straight to the app. Auth-aware routing never hijacks password-recovery/email links.
 - **Multilingual Support**: Real-time interface language switching between English, Hindi (हिन्दी), Tamil (தமிழ்), Telugu (తెలుగు), and Bengali (বাংলা).
 - **Responsive Design**: Tailored desktop sidebar, tablet fluid layouts, and mobile bottom navigation bar (`#bottomNav`).
 - **Sakhi Assistant**: Interactive helper chatbot answering common service and pricing queries.
@@ -275,7 +276,8 @@ node scratch/test_final_integration.js
 
 ## � Screenshots
 
-UI screenshots will be added to a `/screenshots` folder in this repository.
+UI screenshots will be added to a `/screenshots` folder in this repository —
+including a landing-page screenshot (`/screenshots/landing.png`).
 
 ## �📄 License
 

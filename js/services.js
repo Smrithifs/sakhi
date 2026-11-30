@@ -670,6 +670,192 @@ function updateSidebarCategories() {
   `;
 }
 
+// =============================================================
+// Sakhi — Landing Page Module
+// =============================================================
+// Live data for the logged-out landing page: stats strip,
+// featured providers, categories and testimonials.
+// =============================================================
+
+function renderLandingStatic() {
+  // Category cards (static list, counts filled by live data if available)
+  const grid = document.getElementById('lpCatGrid');
+  if (!grid) return;
+  const cats = getDynamicCategories();
+  grid.innerHTML = cats.map(c => `
+    <div class="lp-cat-card lp-reveal" role="button" tabindex="0"
+         onclick="lpGoCategory('${c.name}')"
+         onkeydown="if(event.key==='Enter'||event.key===' ') { event.preventDefault(); lpGoCategory('${c.name}'); }">
+      <span class="cat-emoji">${c.emoji}</span>
+      <span class="lp-cat-name">${c.name}</span>
+      <span class="lp-cat-count">${c.count} service${c.count !== 1 ? 's' : ''}</span>
+    </div>
+  `).join('');
+}
+
+function lpGoCategory(cat) {
+  filterByCategory(cat, null); // navigates to browse internally
+}
+
+function initLandingReveal() {
+  if (typeof IntersectionObserver === 'undefined') {
+    document.querySelectorAll('.lp-reveal').forEach(el => el.classList.add('lp-visible'));
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('lp-visible'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.lp-reveal').forEach(el => io.observe(el));
+}
+
+// Pure formatter (unit-testable): returns stats-strip HTML or null
+// when there is no data at all.
+function formatLandingStats({ services, providers, reviews, avg }) {
+  if (!services && !providers && !reviews) return null;
+  const svc = services || 0, prov = providers || 0, rev = reviews || 0;
+  if (svc === 0 && prov === 0 && rev === 0) return null;
+  return `
+    <div class="lp-stat"><div class="lp-stat-num">${svc}+</div><div class="lp-stat-lbl">Services</div></div>
+    <div class="lp-stat"><div class="lp-stat-num">${prov}+</div><div class="lp-stat-lbl">Providers</div></div>
+    <div class="lp-stat"><div class="lp-stat-num">${rev}+</div><div class="lp-stat-lbl">Reviews</div></div>
+    <div class="lp-stat"><div class="lp-stat-num">${avg !== null && avg !== undefined ? Number(avg).toFixed(1) + ' ⭐' : '—'}</div><div class="lp-stat-lbl">Avg Rating</div></div>
+  `;
+}
+
+// ───────── Live stats strip ─────────
+async function fetchLandingStats() {
+  const strip = document.getElementById('lpStatsStrip');
+  if (!strip || !sbReady()) { if (strip) strip.style.display = 'none'; return; }
+  try {
+    const [svcRes, provRes, revCountRes, revRatingsRes] = await Promise.all([
+      sbClient.from('services').select('id', { count: 'exact', head: true }).eq('is_active', true),
+      sbClient.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'provider'),
+      sbClient.from('reviews').select('id', { count: 'exact', head: true }),
+      sbClient.from('reviews').select('rating').limit(1000)
+    ]);
+    if (svcRes.error || provRes.error || revCountRes.error) throw new Error('stats query failed');
+
+    const svcCount = svcRes.count || 0;
+    const provCount = provRes.count || 0;
+    const revCount = revCountRes.count || 0;
+    const ratings = (revRatingsRes.data || []).map(r => Number(r.rating)).filter(n => n >= 1 && n <= 5);
+    const avg = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length) : null;
+
+    const html = formatLandingStats({ services: svcCount, providers: provCount, reviews: revCount, avg });
+    if (!html) { strip.style.display = 'none'; return; }
+    strip.innerHTML = html;
+    strip.style.display = 'flex';
+  } catch (e) {
+    console.warn('[Sakhi] Landing stats unavailable:', e);
+    strip.style.display = 'none';
+  }
+}
+
+// ───────── Featured providers ─────────
+function renderLandingFeatured() {
+  const el = document.getElementById('lpFeaturedGrid');
+  if (!el) return;
+
+  if (servicesLoading) {
+    el.innerHTML = new Array(4).fill(0).map(skeletonCardHtml).join('');
+    return;
+  }
+  if (servicesError || servicesList.length === 0) {
+    const section = document.getElementById('lp-services');
+    if (section) section.style.display = 'none';
+    return;
+  }
+
+  const active = servicesList.filter(s => s.is_active !== false);
+  const rated = p => {
+    const info = (typeof getProviderRatingInfo === 'function') ? getProviderRatingInfo(p.provider_id) : null;
+    return info && info.hasReviews ? parseFloat(info.average) : 0;
+  };
+  const top = [...active].sort((a, b) =>
+    (Number(b.verified) - Number(a.verified)) || (rated(b) - rated(a))
+  ).slice(0, 6);
+
+  el.innerHTML = top.map(providerCard).join('');
+}
+
+// Pure formatter (unit-testable): one testimonial card, all text escaped.
+function formatTestimonialCard(r, serviceName) {
+  const rawName = r.customer?.full_name || 'Sakhi Customer';
+  const firstName = escapeHTML(rawName.split(' ')[0]);
+  const comment = r.comment ? escapeHTML(r.comment) : 'Left a rating without a written review.';
+  const svcName = serviceName ? escapeHTML(serviceName) : 'a Sakhi service';
+  const provName = r.provider?.full_name ? escapeHTML(r.provider.full_name.split(' ')[0]) : '';
+  const stars = '⭐'.repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)));
+  return `
+    <div class="lp-testi-card lp-reveal">
+      <div class="lp-testi-stars">${stars}</div>
+      <p class="lp-testi-text">"${comment}"</p>
+      <div class="lp-testi-who">
+        <div class="lp-testi-avatar">👩</div>
+        <div>
+          <div class="lp-testi-name">${firstName}</div>
+          <div class="lp-testi-sub">${provName ? 'Reviewed ' + provName + "'s " + svcName : 'Reviewed ' + svcName}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ───────── Testimonials ─────────
+async function fetchLandingTestimonials() {
+  const section = document.getElementById('lp-testi');
+  const grid = document.getElementById('lpTestiGrid');
+  if (!section || !grid) return;
+  if (!sbReady()) { section.style.display = 'none'; return; }
+
+  try {
+    const { data: reviews, error } = await sbClient
+      .from('reviews')
+      .select('provider_id, rating, comment, created_at, customer:customer_id(full_name), provider:provider_id(full_name)')
+      .order('created_at', { ascending: false })
+      .limit(3);
+    if (error) throw error;
+    const list = reviews || [];
+    if (list.length === 0) { section.style.display = 'none'; return; }
+
+    // Fetch one active service name per provider for context
+    const pids = [...new Set(list.map(r => r.provider_id).filter(Boolean))];
+    let serviceByProvider = {};
+    if (pids.length) {
+      const { data: svcs } = await sbClient
+        .from('services')
+        .select('provider_id, service_name')
+        .in('provider_id', pids)
+        .eq('is_active', true);
+      (svcs || []).forEach(s => { if (!serviceByProvider[s.provider_id]) serviceByProvider[s.provider_id] = s.service_name; });
+    }
+
+    grid.innerHTML = list.map(r => formatTestimonialCard(r, serviceByProvider[r.provider_id])).join('');
+    section.style.display = 'block';
+    if (typeof initLandingReveal === 'function') initLandingReveal();
+  } catch (e) {
+    console.warn('[Sakhi] Landing testimonials unavailable:', e);
+    section.style.display = 'none';
+  }
+}
+
+async function fetchLandingData() {
+  renderLandingStatic();
+  renderLandingFeatured();
+  fetchLandingStats();
+  fetchLandingTestimonials();
+  // Re-render featured once services finish loading
+  if (servicesLoading) {
+    const check = setInterval(() => {
+      if (!servicesLoading) {
+        clearInterval(check);
+        renderLandingFeatured();
+      }
+    }, 400);
+    setTimeout(() => clearInterval(check), 15000);
+  }
+}
+
 // ───────── Provider Service Management (Feature 1) ─────────
 function openServiceModal(serviceId = null) {
   if (!currentUser) {

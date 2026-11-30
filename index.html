@@ -769,6 +769,239 @@ body {
   .stats-strip { justify-content: flex-start; }
   .provider-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
 }
+
+/* ========== LANDING PAGE (.lp- prefixed, existing variables only) ========== */
+.lp-navbar { display: none; }
+body.lp-mode .sidebar,
+body.lp-mode .top-nav,
+body.lp-mode .bottom-nav { display: none !important; }
+body.lp-mode .main { margin-left: 0; padding-top: 0; padding-bottom: 0; }
+body.lp-mode .lp-navbar { display: block; }
+
+.lp-nav-inner {
+  position: sticky; top: 0; z-index: 95;
+  background: rgba(255,248,245,0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1.5px solid var(--border);
+}
+.lp-nav-row {
+  max-width: 1100px; margin: 0 auto;
+  display: flex; align-items: center; gap: 18px;
+  padding: 12px 24px;
+}
+.lp-nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; background: none; border: none; font-family: 'DM Sans', sans-serif;
+}
+.lp-nav-logo .logo-icon {
+  width: 38px; height: 38px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px; color: #fff;
+  box-shadow: 0 3px 10px rgba(194,24,91,0.3);
+}
+.lp-nav-logo .logo-text {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px; font-weight: 900;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.lp-nav-links { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.lp-nav-links a {
+  color: var(--text-muted); font-size: 14px; font-weight: 500;
+  text-decoration: none; padding: 8px 12px; border-radius: 10px;
+  transition: color var(--transition), background var(--transition);
+}
+.lp-nav-links a:hover { color: var(--primary); background: rgba(194,24,91,0.07); }
+.lp-nav-cta { display: flex; align-items: center; gap: 10px; margin-left: 8px; }
+.lp-btn-outline {
+  background: none; border: 2px solid var(--primary); color: var(--primary);
+  padding: 9px 18px; border-radius: 12px; font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: 'DM Sans', sans-serif; text-decoration: none;
+  transition: all var(--transition); display: inline-flex; align-items: center; gap: 6px;
+}
+.lp-btn-outline:hover { background: rgba(194,24,91,0.06); }
+.lp-btn-primary {
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  color: #fff; border: none; padding: 10px 20px; border-radius: 12px;
+  font-size: 13px; font-weight: 700; cursor: pointer; font-family: 'DM Sans', sans-serif;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  box-shadow: 0 4px 14px rgba(194,24,91,0.3); transition: all var(--transition);
+}
+.lp-btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(194,24,91,0.4); }
+.lp-btn-ghost {
+  background: none; border: none; color: var(--text-muted);
+  font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif;
+  padding: 8px 10px; text-decoration: none;
+}
+.lp-btn-ghost:hover { color: var(--primary); }
+
+/* Hero */
+.lp-hero {
+  background: linear-gradient(135deg, #880e4f 0%, #c2185b 40%, #ff6f00 100%);
+  padding: 72px 28px 60px; text-align: center; position: relative; overflow: hidden;
+}
+.lp-hero::before {
+  content: ''; position: absolute; top: -60px; right: -60px;
+  width: 300px; height: 300px;
+  background: rgba(255,255,255,0.06); border-radius: 50%;
+}
+.lp-hero::after {
+  content: ''; position: absolute; bottom: -80px; left: 30%;
+  width: 200px; height: 200px;
+  background: rgba(255,255,255,0.04); border-radius: 50%;
+}
+.lp-hero-eyebrow {
+  font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.75);
+  letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px;
+}
+.lp-hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(30px, 5vw, 52px); font-weight: 900; color: #fff;
+  line-height: 1.15; margin-bottom: 16px; max-width: 720px; margin-left: auto; margin-right: auto;
+}
+.lp-hero h1 em {
+  font-style: normal; color: #ffd54f;
+}
+.lp-hero p {
+  font-size: 16px; color: rgba(255,255,255,0.85);
+  max-width: 520px; margin: 0 auto 30px; line-height: 1.65;
+}
+.lp-hero-ctas { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
+.lp-hero-trust {
+  font-size: 12.5px; color: rgba(255,255,255,0.75); font-weight: 500;
+  display: flex; gap: 18px; justify-content: center; flex-wrap: wrap;
+}
+.lp-hero-trust span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Live stats strip */
+.lp-stats {
+  display: flex; background: #fff; border-bottom: 1.5px solid var(--border);
+  overflow-x: auto;
+}
+.lp-stat { flex: 1; min-width: 130px; padding: 20px; text-align: center; border-right: 1px solid var(--border); }
+.lp-stat:last-child { border-right: none; }
+.lp-stat-num {
+  font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 900;
+  color: var(--primary);
+}
+.lp-stat-lbl { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-top: 3px; }
+
+/* Generic landing section */
+.lp-section { padding: 48px 28px; max-width: 1100px; margin: 0 auto; }
+.lp-section-alt { background: #fff; }
+.lp-eyebrow {
+  font-size: 11px; font-weight: 700; color: var(--primary);
+  letter-spacing: 1.6px; text-transform: uppercase; text-align: center; margin-bottom: 8px;
+}
+.lp-sub {
+  text-align: center; color: var(--text-muted); font-size: 14.5px;
+  max-width: 560px; margin: 0 auto 30px; line-height: 1.65;
+}
+
+/* Category cards */
+.lp-cat-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px;
+}
+.lp-cat-card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: var(--card-radius);
+  padding: 22px 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  cursor: pointer; transition: all var(--transition); text-align: center;
+  font-family: 'DM Sans', sans-serif;
+}
+.lp-cat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--primary-light); }
+.lp-cat-card .cat-emoji { font-size: 32px; }
+.lp-cat-card .lp-cat-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.lp-cat-card .lp-cat-count { font-size: 11px; color: var(--text-muted); }
+
+/* How it works steps */
+.lp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+.lp-step {
+  background: #fff; border: 1.5px solid var(--border); border-radius: var(--card-radius);
+  padding: 26px 22px; text-align: center; box-shadow: var(--shadow);
+}
+.lp-step-num {
+  width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 14px;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  color: #fff; font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 12px rgba(194,24,91,0.3);
+}
+.lp-step h3 { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.lp-step p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+/* Why Sakhi cards */
+.lp-why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.lp-why-card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: var(--card-radius);
+  padding: 24px 20px; box-shadow: var(--shadow); text-align: center;
+}
+.lp-why-card .lp-why-icon { font-size: 34px; margin-bottom: 12px; }
+.lp-why-card h3 { font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.lp-why-card p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+/* Testimonials */
+.lp-testi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.lp-testi-card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: var(--card-radius);
+  padding: 22px; box-shadow: var(--shadow);
+}
+.lp-testi-stars { color: #f57f17; font-size: 14px; margin-bottom: 10px; letter-spacing: 2px; }
+.lp-testi-text { font-size: 13.5px; color: var(--text-muted); line-height: 1.65; margin-bottom: 14px; font-style: italic; }
+.lp-testi-who { display: flex; align-items: center; gap: 10px; }
+.lp-testi-avatar {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; color: #fff;
+}
+.lp-testi-name { font-size: 13px; font-weight: 700; color: var(--text); }
+.lp-testi-sub { font-size: 11.5px; color: var(--text-muted); }
+
+/* Provider CTA band */
+.lp-cta-band {
+  background: linear-gradient(135deg, #880e4f 0%, #c2185b 55%, #ff6f00 100%);
+  border-radius: var(--card-radius); padding: 44px 28px; text-align: center;
+  color: #fff; margin: 0 28px 48px; max-width: 1044px;
+}
+.lp-cta-band h2 { font-family: 'Playfair Display', serif; font-size: clamp(22px, 3vw, 32px); font-weight: 800; margin-bottom: 10px; }
+.lp-cta-band p { color: rgba(255,255,255,0.85); font-size: 15px; margin-bottom: 24px; max-width: 520px; margin-left: auto; margin-right: auto; }
+
+/* Footer */
+.lp-footer {
+  border-top: 1.5px solid var(--border); background: #fff;
+  padding: 36px 28px 28px;
+}
+.lp-footer-inner { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; justify-content: space-between; }
+.lp-footer-brand { max-width: 280px; }
+.lp-footer-tag { font-size: 13px; color: var(--text-muted); margin-top: 8px; line-height: 1.6; }
+.lp-footer-links { display: flex; gap: 22px; flex-wrap: wrap; }
+.lp-footer-links a { color: var(--text-muted); font-size: 13px; font-weight: 600; text-decoration: none; }
+.lp-footer-links a:hover { color: var(--primary); }
+.lp-footer-copy { width: 100%; border-top: 1px solid var(--border); padding-top: 16px; margin-top: 8px; font-size: 12px; color: var(--text-muted); text-align: center; }
+
+.lp-reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.5s ease, transform 0.5s ease; }
+.lp-reveal.lp-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-reveal { opacity: 1; transform: none; transition: none; }
+  html { scroll-behavior: auto; }
+}
+html { scroll-behavior: smooth; }
+.lp-nav-links a:focus-visible, .lp-btn-primary:focus-visible, .lp-btn-outline:focus-visible,
+.lp-cat-card:focus-visible, .lp-hero button:focus-visible, .lp-footer-links a:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .lp-nav-links { display: none; }
+  .lp-nav-row { padding: 10px 16px; gap: 10px; }
+  .lp-hero { padding: 48px 18px 44px; }
+  .lp-section { padding: 36px 18px; }
+  .lp-cta-band { margin: 0 14px 36px; padding: 34px 20px; }
+  .lp-footer { padding: 28px 18px 22px; }
+  .lp-stats { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .lp-stat { border-bottom: 1px solid var(--border); }
+}
 </style>
 </head>
 <body>
@@ -781,7 +1014,7 @@ body {
 
 <!-- SIDEBAR (Desktop) -->
 <aside class="sidebar" id="sidebar">
-  <div class="sidebar-logo">
+  <div class="sidebar-logo" onclick="navigate(currentUser ? 'home' : 'landing')" style="cursor:pointer;" title="Sakhi home">
     <div class="logo-icon">🌸</div>
     <div>
       <div class="logo-text">Sakhi</div>
@@ -884,6 +1117,149 @@ body {
 
 <!-- MAIN -->
 <main class="main" id="mainContent">
+
+  <!-- LANDING PAGE (logged-out visitors) -->
+  <div class="page" id="page-landing">
+
+    <nav class="lp-navbar" aria-label="Landing navigation">
+      <div class="lp-nav-inner">
+        <div class="lp-nav-row">
+          <button class="lp-nav-logo" onclick="navigate(currentUser ? 'home' : 'landing')" aria-label="Sakhi home">
+            <span class="logo-icon">🌸</span>
+            <span class="logo-text">Sakhi</span>
+          </button>
+          <div class="lp-nav-links">
+            <a href="#lp-how">How it works</a>
+            <a href="#lp-services">Services</a>
+            <a href="#lp-providers">For providers</a>
+          </div>
+          <div class="lp-nav-cta">
+            <button class="lp-btn-outline" onclick="navigate('login')">Sign In</button>
+            <button class="lp-btn-primary" onclick="navigate('signup')">Get Started</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <header class="lp-hero">
+      <div class="lp-hero-eyebrow">🇮🇳 Trusted across India</div>
+      <h1>Trusted help for your home, <em>one tap away</em></h1>
+      <p>Connect with verified, background-checked helpers for cooking, cleaning, childcare, tutoring and more — right in your neighbourhood.</p>
+      <div class="lp-hero-ctas">
+        <button class="lp-btn-primary" style="background:#fff;color:var(--primary);box-shadow:0 4px 16px rgba(0,0,0,0.15);" onclick="navigate('signup')">Get Started →</button>
+        <button class="btn-outline" onclick="navigate('browse')">🔍 Browse Services</button>
+      </div>
+      <div class="lp-hero-trust">
+        <span>✅ Verified providers</span>
+        <span>⭐ Real customer reviews</span>
+        <span>💵 Pay after service</span>
+      </div>
+    </header>
+
+    <div class="lp-stats" id="lpStatsStrip" style="display:none;" aria-label="Platform statistics"></div>
+
+    <section class="lp-section" id="lp-categories" aria-labelledby="lp-cat-title">
+      <div class="lp-eyebrow">What we offer</div>
+      <h2 class="section-title" id="lp-cat-title" style="text-align:center;margin-bottom:8px;">Browse by <span>Category</span></h2>
+      <p class="lp-sub">Every helper is verified and reviewed by real customers.</p>
+      <div class="lp-cat-grid" id="lpCatGrid"></div>
+    </section>
+
+    <section class="lp-section lp-section-alt" id="lp-how" aria-labelledby="lp-how-title">
+      <div class="lp-eyebrow">Simple &amp; safe</div>
+      <h2 class="section-title" id="lp-how-title" style="text-align:center;margin-bottom:8px;">How it <span>works</span></h2>
+      <p class="lp-sub">From finding a helper to leaving a review — three easy steps.</p>
+      <div class="lp-steps">
+        <div class="lp-step lp-reveal">
+          <div class="lp-step-num">1</div>
+          <h3>🔍 Find a trusted helper</h3>
+          <p>Browse verified providers by category, location and rating.</p>
+        </div>
+        <div class="lp-step lp-reveal">
+          <div class="lp-step-num">2</div>
+          <h3>📅 Book a date &amp; time</h3>
+          <p>Pick a slot that suits you and share your service address.</p>
+        </div>
+        <div class="lp-step lp-reveal">
+          <div class="lp-step-num">3</div>
+          <h3>💳 Pay &amp; review</h3>
+          <p>Pay online or after the service, then rate your experience.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-section" id="lp-services" aria-labelledby="lp-feat-title">
+      <div class="lp-eyebrow">Handpicked for you</div>
+      <div class="section-header" style="max-width:1100px;margin:0 auto 22px;">
+        <h2 class="section-title" id="lp-feat-title">⭐ Top <span>Providers</span></h2>
+        <button class="see-all" onclick="navigate('browse')">See all →</button>
+      </div>
+      <div class="provider-grid" id="lpFeaturedGrid" style="max-width:1100px;margin:0 auto;"></div>
+    </section>
+
+    <section class="lp-section lp-section-alt" aria-labelledby="lp-why-title">
+      <div class="lp-eyebrow">Why Sakhi</div>
+      <h2 class="section-title" id="lp-why-title" style="text-align:center;margin-bottom:8px;">Trust &amp; <span>Safety</span></h2>
+      <p class="lp-sub">Every booking on Sakhi is backed by real safeguards.</p>
+      <div class="lp-why-grid">
+        <div class="lp-why-card lp-reveal">
+          <div class="lp-why-icon">🛡️</div>
+          <h3>Verified Providers</h3>
+          <p>Every helper is ID-verified and background-checked before they can list services.</p>
+        </div>
+        <div class="lp-why-card lp-reveal">
+          <div class="lp-why-icon">⭐</div>
+          <h3>Real Reviews Only</h3>
+          <p>Reviews can only be left after a completed booking — no fake ratings.</p>
+        </div>
+        <div class="lp-why-card lp-reveal">
+          <div class="lp-why-icon">💰</div>
+          <h3>Fair, Fixed Prices</h3>
+          <p>Prices come straight from the provider's listing — set by the system, never negotiated.</p>
+        </div>
+        <div class="lp-why-card lp-reveal">
+          <div class="lp-why-icon">🔒</div>
+          <h3>Secure Booking</h3>
+          <p>Your details stay private; providers only see what a booking requires.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="lp-section" id="lp-testi" aria-labelledby="lp-testi-title" style="display:none;">
+      <div class="lp-eyebrow">Loved by families</div>
+      <h2 class="section-title" id="lp-testi-title" style="text-align:center;margin-bottom:8px;">What customers <span>say</span></h2>
+      <p class="lp-sub">Real reviews from completed bookings.</p>
+      <div class="lp-testi-grid" id="lpTestiGrid" style="max-width:1100px;margin:0 auto;"></div>
+    </section>
+
+    <section class="lp-section" id="lp-providers" aria-labelledby="lp-prov-title">
+      <div class="lp-cta-band lp-reveal">
+        <div style="font-size:44px;margin-bottom:10px;">🔧</div>
+        <h2 id="lp-prov-title">Offer your services on Sakhi</h2>
+        <p>Join thousands of helpers earning on their own schedule. Set your prices, pick your areas, grow your reputation.</p>
+        <button class="lp-btn-primary" style="background:#fff;color:var(--primary);font-size:15px;padding:14px 30px;" onclick="goProviderSignup()">Join as a Provider →</button>
+      </div>
+    </section>
+
+    <footer class="lp-footer">
+      <div class="lp-footer-inner">
+        <div class="lp-footer-brand">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="logo-icon" style="width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;">🌸</span>
+            <span class="logo-text" style="font-family:'Playfair Display',serif;font-size:22px;font-weight:900;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Sakhi</span>
+          </div>
+          <p class="lp-footer-tag">Your trusted helper network — verified professionals for every home, every day.</p>
+        </div>
+        <nav class="lp-footer-links" aria-label="Footer">
+          <a href="#" onclick="event.preventDefault();navigate('browse')">Browse Services</a>
+          <a href="#" onclick="event.preventDefault();navigate('login')">Sign In</a>
+          <a href="#" onclick="event.preventDefault();goProviderSignup()">Join as Provider</a>
+        </nav>
+        <div class="lp-footer-copy">© 2026 Sakhi Helper Network. All rights reserved.</div>
+      </div>
+    </footer>
+
+  </div>
 
   <!-- HOME PAGE -->
   <div class="page active" id="page-home">
@@ -1248,6 +1624,28 @@ function navigate(page) {
 
   prevPage = currentPage;
   currentPage = page;
+
+  // Landing mode: hide app shell (sidebar/top-nav/bottom-nav), show landing navbar
+  const isLanding = page === 'landing';
+  document.body.classList.toggle('lp-mode', isLanding);
+
+  // Per-page browser tab title
+  const pageTitles = {
+    landing: 'Sakhi — Trusted Help for Your Home',
+    home: 'Sakhi — Your Trusted Helper Network',
+    browse: 'Browse Services — Sakhi',
+    detail: 'Service Details — Sakhi',
+    cart: 'Cart — Sakhi',
+    checkout: 'Checkout — Sakhi',
+    bookings: 'My Bookings — Sakhi',
+    login: 'Sign In — Sakhi',
+    signup: 'Join Sakhi',
+    forgot: 'Reset Password — Sakhi',
+    reset: 'Set New Password — Sakhi',
+    profile: 'Profile — Sakhi'
+  };
+  document.title = pageTitles[page] || 'Sakhi — Your Trusted Helper Network';
+
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   // Sidebar active
@@ -1284,6 +1682,11 @@ function navigate(page) {
   }
   if(page === 'reset') {
     document.getElementById('page-reset').innerHTML = typeof renderResetPasswordPage === 'function' ? renderResetPasswordPage() : '';
+  }
+  if(page === 'landing') {
+    if (typeof renderLandingStatic === 'function') renderLandingStatic();
+    if (typeof fetchLandingData === 'function') fetchLandingData();
+    if (typeof initLandingReveal === 'function') initLandingReveal();
   }
 }
 
@@ -1726,11 +2129,11 @@ function sendChatMsg(msg) {
   document.getElementById('chatInput').value = '';
 }
 </script>
-<script src="js/vendor/supabase.js?v=8"></script>
-<script src="js/supabase-config.js?v=8"></script>
-<script src="js/auth.js?v=8"></script>
-<script src="js/services.js?v=8"></script>
-<script src="js/bookings.js?v=8"></script>
-<script src="js/reviews.js?v=8"></script>
+<script src="js/vendor/supabase.js?v=9"></script>
+<script src="js/supabase-config.js?v=9"></script>
+<script src="js/auth.js?v=9"></script>
+<script src="js/services.js?v=9"></script>
+<script src="js/bookings.js?v=9"></script>
+<script src="js/reviews.js?v=9"></script>
 </body>
 </html>

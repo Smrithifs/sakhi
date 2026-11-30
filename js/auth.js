@@ -8,6 +8,22 @@
 let currentUser  = null;   // Supabase user object
 let currentProfile = null; // profiles row
 
+// ───────── Auth-redirect guard ─────────
+// True when the URL looks like a Supabase auth link (email confirm,
+// password recovery, OAuth) — the landing redirect must not hijack these.
+function isAuthRedirectInProgress() {
+  return /[?&#](code=|type=|access_token|error_description|error_code)/.test(window.location.href);
+}
+
+// Pure routing decision (unit-testable): returns 'landing' when a
+// logged-out visitor on Home should see the landing page, else null.
+function landingRedirectTarget(user, page, url) {
+  if (user) return null;
+  if (page !== 'home') return null;
+  if (/[?&#](code=|type=|access_token|error_description|error_code)/.test(url)) return null;
+  return 'landing';
+}
+
 // ───────── Bootstrap (call from DOMContentLoaded) ─────────
 async function initAuth() {
   if (!sbReady()) { updateAuthUI(); return; }
@@ -18,6 +34,11 @@ async function initAuth() {
     await fetchProfile();
   }
   updateAuthUI();
+
+  // Logged-out visitors land on the marketing page — but never
+  // redirect away when an auth link (recovery/confirm) is in the URL.
+  const landingTarget = landingRedirectTarget(currentUser, currentPage, window.location.href);
+  if (landingTarget) navigate(landingTarget);
 
   // 2. Listen for auth state changes (login / logout / token refresh)
   sbClient.auth.onAuthStateChange(async (event, session) => {
@@ -31,8 +52,8 @@ async function initAuth() {
       currentUser = session.user;
       await fetchProfile();
       updateAuthUI();
-      // If user is on login/signup page, redirect to home
-      if (currentPage === 'login' || currentPage === 'signup') {
+      // If user is on an auth/landing page, redirect to home
+      if (['login', 'signup', 'forgot', 'landing'].includes(currentPage)) {
         navigate('home');
       }
     } else if (event === 'SIGNED_OUT') {
@@ -222,7 +243,17 @@ async function handleLogout() {
   if (!sbReady()) { showToast('⚠️', 'Cannot connect to the server.'); return; }
   await sbClient.auth.signOut();
   showToast('👋', 'Logged out successfully.');
-  navigate('home');
+  navigate('landing');
+}
+
+// ───────── Provider signup shortcut (landing page CTA) ─────────
+function goProviderSignup() {
+  navigate('signup');
+  // Preselect the Provider role after the form renders
+  setTimeout(() => {
+    const radio = document.querySelector('input[name="signup-role"][value="provider"]');
+    if (radio) radio.checked = true;
+  }, 0);
 }
 
 // ───────── Update Profile ─────────
