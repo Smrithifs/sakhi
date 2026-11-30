@@ -10,8 +10,9 @@ let currentProfile = null; // profiles row
 
 // ───────── Bootstrap (call from DOMContentLoaded) ─────────
 async function initAuth() {
+  if (!sbReady()) { updateAuthUI(); return; }
   // 1. Restore existing session
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { session } } = await sbClient.auth.getSession();
   if (session) {
     currentUser = session.user;
     await fetchProfile();
@@ -19,7 +20,7 @@ async function initAuth() {
   updateAuthUI();
 
   // 2. Listen for auth state changes (login / logout / token refresh)
-  supabase.auth.onAuthStateChange(async (event, session) => {
+  sbClient.auth.onAuthStateChange(async (event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
       // User clicked a password-reset link — show the "set new password" form
       currentUser = session?.user || currentUser;
@@ -48,8 +49,8 @@ async function initAuth() {
 
 // ───────── Fetch profile from DB ─────────
 async function fetchProfile() {
-  if (!currentUser) return;
-  const { data, error } = await supabase
+  if (!currentUser || !sbReady()) return;
+  const { data, error } = await sbClient
     .from('profiles')
     .select('*')
     .eq('id', currentUser.id)
@@ -62,6 +63,7 @@ async function fetchProfile() {
 // ───────── Sign Up ─────────
 async function handleSignup(e) {
   e.preventDefault();
+  if (!sbReady()) return;
 
   const fullName = document.getElementById('signup-name').value.trim();
   const email    = document.getElementById('signup-email').value.trim();
@@ -90,7 +92,7 @@ async function handleSignup(e) {
   btn.disabled = true;
   btn.textContent = 'Creating account…';
 
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error } = await sbClient.auth.signUp({
     email,
     password,
     options: {
@@ -119,6 +121,7 @@ async function handleSignup(e) {
 // ───────── Log In ─────────
 async function handleLogin(e) {
   e.preventDefault();
+  if (!sbReady()) return;
 
   const email    = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
@@ -133,7 +136,7 @@ async function handleLogin(e) {
   btn.disabled = true;
   btn.textContent = 'Signing in…';
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await sbClient.auth.signInWithPassword({ email, password });
 
   btn.disabled = false;
   btn.textContent = originalText;
@@ -149,6 +152,7 @@ async function handleLogin(e) {
 // ───────── Forgot Password ─────────
 async function handleForgotPassword(e) {
   e.preventDefault();
+  if (!sbReady()) return;
 
   const email = document.getElementById('forgot-email').value.trim();
   if (!email) {
@@ -161,7 +165,7 @@ async function handleForgotPassword(e) {
   btn.disabled = true;
   btn.textContent = 'Sending…';
 
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await sbClient.auth.resetPasswordForEmail(email, {
     redirectTo: window.location.origin + window.location.pathname
   });
 
@@ -180,6 +184,7 @@ async function handleForgotPassword(e) {
 // ───────── Reset Password (after email link) ─────────
 async function handleResetPassword(e) {
   e.preventDefault();
+  if (!sbReady()) return;
 
   const password  = document.getElementById('reset-password').value;
   const confirmPw = document.getElementById('reset-confirm-password').value;
@@ -198,7 +203,7 @@ async function handleResetPassword(e) {
   btn.disabled = true;
   btn.textContent = 'Updating…';
 
-  const { error } = await supabase.auth.updateUser({ password });
+  const { error } = await sbClient.auth.updateUser({ password });
 
   btn.disabled = false;
   btn.textContent = originalText;
@@ -214,7 +219,8 @@ async function handleResetPassword(e) {
 
 // ───────── Log Out ─────────
 async function handleLogout() {
-  await supabase.auth.signOut();
+  if (!sbReady()) { showToast('⚠️', 'Cannot connect to the server.'); return; }
+  await sbClient.auth.signOut();
   showToast('👋', 'Logged out successfully.');
   navigate('home');
 }
@@ -223,7 +229,7 @@ async function handleLogout() {
 async function handleProfileUpdate(e) {
   e.preventDefault();
 
-  if (!currentUser) return;
+  if (!currentUser || !sbReady()) return;
 
   const fullName = document.getElementById('profile-edit-name').value.trim();
   const phone    = document.getElementById('profile-edit-phone').value.trim();
@@ -235,7 +241,7 @@ async function handleProfileUpdate(e) {
   btn.textContent = 'Saving…';
 
   // Note: role is NOT included — users cannot change their role
-  const { error } = await supabase
+  const { error } = await sbClient
     .from('profiles')
     .update({ full_name: fullName, phone, address })
     .eq('id', currentUser.id);

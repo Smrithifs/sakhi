@@ -23,6 +23,12 @@ const CATEGORY_META = {
 
 // ───────── Fetch Services from Supabase ─────────
 async function fetchServices() {
+  if (!sbReady()) {
+    servicesLoading = false;
+    servicesError = 'Cannot connect to the server. Please refresh.';
+    renderAllGrids();
+    return;
+  }
   servicesLoading = true;
   servicesError = null;
   renderLoadingStates();
@@ -30,7 +36,7 @@ async function fetchServices() {
   try {
     // Fetch services joined with provider profile (full_name)
     // Supabase RLS returns active listings for all users, plus inactive listings for the owner provider
-    const { data, error } = await supabase
+    const { data, error } = await sbClient
       .from('services')
       .select(`
         id,
@@ -735,6 +741,7 @@ async function handleSaveService(event) {
     navigate('login');
     return;
   }
+  if (!sbReady()) return;
 
   const editId = document.getElementById('serviceEditId')?.value?.trim();
   const serviceName = document.getElementById('serviceTitleInput')?.value?.trim();
@@ -788,7 +795,7 @@ async function handleSaveService(event) {
 
     if (editId) {
       // Update existing
-      const { error } = await supabase
+      const { error } = await sbClient
         .from('services')
         .update(payload)
         .eq('id', editId)
@@ -799,7 +806,7 @@ async function handleSaveService(event) {
     } else {
       // Insert new
       payload.provider_id = currentUser.id;
-      const { error } = await supabase
+      const { error } = await sbClient
         .from('services')
         .insert(payload);
 
@@ -824,13 +831,13 @@ async function handleSaveService(event) {
 }
 
 async function toggleServiceStatus(serviceId, newStatus) {
-  if (!currentUser) return;
+  if (!currentUser || !sbReady()) return;
 
   const actionName = newStatus ? 'activate' : 'deactivate';
   if (!confirm(`Are you sure you want to ${actionName} this service?`)) return;
 
   try {
-    const { error } = await supabase
+    const { error } = await sbClient
       .from('services')
       .update({ is_active: !!newStatus })
       .eq('id', serviceId)

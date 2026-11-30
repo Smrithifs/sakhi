@@ -94,10 +94,21 @@ test('404.html exists with relative back link', () => {
 });
 
 test('script tags are relative with cache-busting version', () => {
-  for (const s of ['supabase-config.js', 'auth.js', 'services.js', 'bookings.js', 'reviews.js']) {
+  for (const s of ['vendor/supabase.js', 'supabase-config.js', 'auth.js', 'services.js', 'bookings.js', 'reviews.js']) {
     assert.ok(html.includes(`src="js/${s}?v=`), `missing versioned script tag for ${s}`);
   }
   assert.ok(!/src="\/js\//.test(html), 'found absolute /js/ path');
+  assert.ok(!html.includes('cdn.jsdelivr.net'), 'CDN script tag still present');
+});
+
+test('vendor library loads synchronously before config', () => {
+  const vendorIdx = html.indexOf('src="js/vendor/supabase.js');
+  const configIdx = html.indexOf('src="js/supabase-config.js');
+  assert.ok(vendorIdx > -1 && configIdx > -1 && vendorIdx < configIdx, 'vendor script must precede config');
+  const vendorTag = html.slice(html.lastIndexOf('<script', vendorIdx), html.indexOf('>', vendorIdx) + 1);
+  assert.ok(!/async|defer|type=/.test(vendorTag), 'vendor script must be plain synchronous');
+  const vendorFile = fs.readFileSync(path.join(ROOT, 'js', 'vendor', 'supabase.js'), 'utf8');
+  assert.ok(vendorFile.length > 50000 && vendorFile.includes('createClient'), 'vendor file missing or too small');
 });
 
 test('head has meta description, theme-color, favicon', () => {
@@ -133,6 +144,22 @@ test('skeleton styles and loaders exist', () => {
   const bkFile = fs.readFileSync(path.join(ROOT, 'js', 'bookings.js'), 'utf8');
   assert.ok(svcFile.includes('skeletonCardHtml'));
   assert.ok(bkFile.includes('skel-booking'));
+});
+
+test('client is named sbClient everywhere; no old-style supabase client calls', () => {
+  const appFiles = ['auth.js', 'bookings.js', 'services.js', 'reviews.js'];
+  for (const f of appFiles) {
+    const src = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
+    assert.ok(!/\bsupabase\.(from|auth|storage|channel|rpc|functions)\b/.test(src), `${f} still uses supabase.* client`);
+    assert.ok(!/await supabase\b/.test(src), `${f} still awaits bare supabase`);
+  }
+  const config = fs.readFileSync(path.join(ROOT, 'js', 'supabase-config.js'), 'utf8');
+  assert.ok(config.includes('window.sbClient'), 'config must define window.sbClient');
+  assert.ok(!/var supabase\s*=|let supabase\s*=|const supabase\s*=/.test(config), 'config must not reuse the name supabase');
+  assert.ok(config.includes('AbortController') && config.includes('15000'), '15s fetch timeout missing');
+  assert.ok(config.includes('sb-connection-banner'), 'connection banner missing');
+  const htmlSrc = html;
+  assert.ok(!/\bsupabase\.(from|auth)\b/.test(htmlSrc.replace(/<script[^>]*><\/script>/g, '')), 'index.html uses old client');
 });
 
 test('docs/SUPABASE_SETUP.md exists', () => {

@@ -28,6 +28,7 @@ function friendlyBookingError(err) {
 
 async function insertBookingRecord({ serviceId, bookingDate, bookingTime, address, paymentMethod = 'pay_now', paymentStatus = 'paid' }) {
   if (!currentUser) throw new Error('Please sign in to book a service.');
+  if (!sbReady()) throw new Error('Cannot connect to the server. Please refresh.');
 
   const userRole = currentProfile?.role || 'customer';
   if (userRole === 'provider') throw new Error('Providers cannot book services. Please use a customer account.');
@@ -38,7 +39,7 @@ async function insertBookingRecord({ serviceId, bookingDate, bookingTime, addres
   if (!address || !address.trim()) throw new Error('Please provide a valid service address.');
 
   // Fetch actual service row from Supabase to guarantee active status and provider ID
-  const { data: service, error: sErr } = await supabase
+  const { data: service, error: sErr } = await sbClient
     .from('services')
     .select('id, provider_id, service_name, price, is_active')
     .eq('id', serviceId)
@@ -49,7 +50,7 @@ async function insertBookingRecord({ serviceId, bookingDate, bookingTime, addres
 
   // Friendly pre-check for slot conflicts — the partial unique index
   // idx_bookings_no_double_booking on bookings is the real enforcement.
-  const { data: conflicts } = await supabase
+  const { data: conflicts } = await sbClient
     .from('bookings')
     .select('id')
     .eq('provider_id', service.provider_id)
@@ -63,7 +64,7 @@ async function insertBookingRecord({ serviceId, bookingDate, bookingTime, addres
 
   // Insert real booking record into Supabase
   // Price and trigger validation run on the DB side
-  const { data: newBooking, error: bErr } = await supabase
+  const { data: newBooking, error: bErr } = await sbClient
     .from('bookings')
     .insert({
       customer_id: currentUser.id,
@@ -222,6 +223,7 @@ async function submitBooking(serviceId) {
 // ───────── Fetch Bookings from Supabase ─────────
 async function fetchBookings() {
   if (!currentUser) return;
+  if (!sbReady()) { bookingsLoading = false; renderBookingsPage(); return; }
 
   bookingsLoading = true;
   renderBookingsPage();
@@ -231,7 +233,7 @@ async function fetchBookings() {
   try {
     if (userRole === 'provider') {
       // Fetch incoming bookings for this provider
-      const { data, error } = await supabase
+      const { data, error } = await sbClient
         .from('bookings')
         .select(`
           id,
@@ -266,7 +268,7 @@ async function fetchBookings() {
       }
     } else {
       // Fetch bookings created by this customer
-      const { data, error } = await supabase
+      const { data, error } = await sbClient
         .from('bookings')
         .select(`
           id,
@@ -320,9 +322,10 @@ async function fetchBookings() {
 
 // Customer or Provider cancel
 async function cancelBooking(bookingId) {
+  if (!sbReady()) return;
   if (!confirm('Are you sure you want to cancel this booking?')) return;
 
-  const { error } = await supabase
+  const { error } = await sbClient
     .from('bookings')
     .update({ status: 'cancelled' })
     .eq('id', bookingId);
@@ -338,7 +341,8 @@ async function cancelBooking(bookingId) {
 
 // Provider accepts/confirms pending booking
 async function confirmBooking(bookingId) {
-  const { error } = await supabase
+  if (!sbReady()) return;
+  const { error } = await sbClient
     .from('bookings')
     .update({ status: 'confirmed' })
     .eq('id', bookingId);
@@ -354,9 +358,10 @@ async function confirmBooking(bookingId) {
 
 // Provider marks confirmed booking as completed
 async function completeBooking(bookingId) {
+  if (!sbReady()) return;
   if (!confirm('Mark this service booking as successfully completed?')) return;
 
-  const { error } = await supabase
+  const { error } = await sbClient
     .from('bookings')
     .update({ status: 'completed' })
     .eq('id', bookingId);
@@ -372,10 +377,11 @@ async function completeBooking(bookingId) {
 
 // Provider marks payment received on completed unpaid bookings
 async function markPaymentReceived(bookingId) {
+  if (!sbReady()) return;
   if (!confirm('Confirm that you have received payment from the customer?')) return;
 
   try {
-    const { error } = await supabase
+    const { error } = await sbClient
       .from('bookings')
       .update({ payment_status: 'paid' })
       .eq('id', bookingId)

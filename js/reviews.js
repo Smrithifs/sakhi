@@ -13,9 +13,10 @@ var currentReviewBooking = null;
 
 // ───────── Fetch Aggregate Provider Ratings ─────────
 async function fetchProviderRatings() {
+  if (!sbReady()) return;
   try {
     // Query the database view or compute from reviews
-    const { data, error } = await supabase
+    const { data, error } = await sbClient
       .from('provider_rating_stats')
       .select('provider_id, total_reviews, average_rating');
 
@@ -28,7 +29,7 @@ async function fetchProviderRatings() {
       });
     } else {
       // Fallback: query reviews directly if view is not accessible
-      const { data: revs } = await supabase
+      const { data: revs } = await sbClient
         .from('reviews')
         .select('provider_id, rating');
 
@@ -54,13 +55,13 @@ async function fetchProviderRatings() {
 
 // ───────── Fetch Reviews Placed by Current Customer ─────────
 async function fetchCustomerReviews() {
-  if (!currentUser) {
+  if (!currentUser || !sbReady()) {
     customerReviewsMap = {};
     return;
   }
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await sbClient
       .from('reviews')
       .select('id, booking_id, provider_id, rating, comment')
       .eq('customer_id', currentUser.id);
@@ -105,6 +106,15 @@ async function renderDetailReviews(providerId, providerName) {
   const reviewsEl = document.getElementById('detailReviews');
   if (!reviewsEl) return;
 
+  if (!sbReady()) {
+    reviewsEl.innerHTML = `
+      <div class="review-card" style="text-align:center; padding:20px; color:var(--text-muted);">
+        <p style="font-size:13px;">Cannot connect to the server. Please refresh.</p>
+      </div>
+    `;
+    return;
+  }
+
   reviewsEl.innerHTML = `
     <div style="text-align:center; padding:20px; color:var(--text-muted);">
       <div style="font-size:24px; animation:bounce 1s infinite;">🌸</div>
@@ -113,7 +123,7 @@ async function renderDetailReviews(providerId, providerName) {
   `;
 
   try {
-    const { data: reviews, error } = await supabase
+    const { data: reviews, error } = await sbClient
       .from('reviews')
       .select(`
         id,
@@ -290,6 +300,7 @@ async function submitReview() {
     showToast('🔑', 'Please sign in first.');
     return;
   }
+  if (!sbReady()) return;
 
   const { bookingId, providerId, serviceName } = currentReviewBooking;
 
@@ -309,7 +320,7 @@ async function submitReview() {
   }
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await sbClient
       .from('reviews')
       .insert({
         booking_id: bookingId,
