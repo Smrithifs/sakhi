@@ -2,8 +2,16 @@
 -- Sakhi — Complete All-in-One Database Setup Script
 -- =============================================================
 -- Run this entire script in the Supabase SQL Editor once to set
--- up all tables, security policies, triggers, and views.
--- Idempotent and safe to run multiple times.
+-- up EVERYTHING from scratch: profiles (incl. is_verified),
+-- services, bookings (incl. payment columns, slot-conflict index,
+-- triggers), reviews, RLS policies, and the rating view.
+--
+-- This script is FULLY IDEMPOTENT — every statement uses
+-- IF NOT EXISTS / DROP ... IF EXISTS / CREATE OR REPLACE, so it
+-- is safe to re-run on an existing project without errors.
+--
+-- For projects that already ran an older version, the equivalent
+-- incremental migration lives in supabase/task7_updates.sql.
 -- =============================================================
 
 -- =============================================================
@@ -17,8 +25,13 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   role       TEXT NOT NULL DEFAULT 'customer'
              CHECK (role IN ('customer', 'provider')),
   address    TEXT,
+  is_verified BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- For databases created before Task 7
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS is_verified BOOLEAN NOT NULL DEFAULT false;
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
@@ -28,7 +41,7 @@ CREATE POLICY "Users can read own profile"
   ON public.profiles FOR SELECT
   USING (auth.uid() = id);
 
--- Allow users to update permitted fields (role column is locked)
+-- Allow users to update permitted fields (role and is_verified are locked)
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile"
   ON public.profiles FOR UPDATE
@@ -36,6 +49,7 @@ CREATE POLICY "Users can update own profile"
   WITH CHECK (
     auth.uid() = id
     AND role = (SELECT p.role FROM public.profiles p WHERE p.id = auth.uid())
+    AND is_verified = (SELECT p.is_verified FROM public.profiles p WHERE p.id = auth.uid())
   );
 
 -- Service role insert
@@ -182,6 +196,12 @@ CREATE INDEX IF NOT EXISTS idx_bookings_status ON public.bookings(status);
 CREATE INDEX IF NOT EXISTS idx_bookings_payment_status ON public.bookings(payment_status);
 CREATE INDEX IF NOT EXISTS idx_bookings_booking_date ON public.bookings(booking_date);
 CREATE INDEX IF NOT EXISTS idx_bookings_created_at ON public.bookings(created_at DESC);
+
+-- Prevent double-booking: a provider cannot have two active
+-- (pending/confirmed) bookings at the same date + time slot.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_no_double_booking
+  ON public.bookings (provider_id, booking_date, booking_time)
+  WHERE status IN ('pending', 'confirmed');
 
 ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
 

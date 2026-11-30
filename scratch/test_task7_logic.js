@@ -1,0 +1,143 @@
+// =============================================================
+// Sakhi — Task 7 Logic Tests
+// =============================================================
+// LOGIC TESTS, NOT LIVE — these verify pure JS logic and file
+// contents only. No Supabase calls are made; nothing here proves
+// the live database behaves correctly.
+// =============================================================
+
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+let passed = 0, failed = 0;
+
+function test(name, fn) {
+  try { fn(); passed++; console.log(`  ✅ ${name}`); }
+  catch (e) { failed++; console.log(`  ❌ ${name}\n     ${e.message}`); }
+}
+
+// ── Load bookings.js functions into this scope (no Supabase calls) ──
+eval(fs.readFileSync(path.join(ROOT, 'js', 'bookings.js'), 'utf8'));
+
+console.log('\n[1] Slot-conflict error mapping (logic only)');
+
+test('23505 unique violation maps to friendly message', () => {
+  const err = { code: '23505', message: 'duplicate key value violates unique constraint "idx_bookings_no_double_booking"' };
+  assert.strictEqual(friendlyBookingError(err), 'That slot is already booked, please pick another time.');
+});
+
+test('constraint name without code still maps', () => {
+  const err = { message: 'duplicate key value violates unique constraint "idx_bookings_no_double_booking"' };
+  assert.strictEqual(friendlyBookingError(err), 'That slot is already booked, please pick another time.');
+});
+
+test('generic error keeps its own message', () => {
+  const err = { message: 'Service is currently inactive.' };
+  assert.strictEqual(friendlyBookingError(err), 'Service is currently inactive.');
+});
+
+test('null/undefined error falls back safely', () => {
+  assert.strictEqual(friendlyBookingError(null), 'Failed to submit booking.');
+  assert.strictEqual(friendlyBookingError({}), 'Failed to submit booking.');
+});
+
+console.log('\n[2] SQL files contain Task 7 objects');
+
+const completeSql = fs.readFileSync(path.join(ROOT, 'supabase', 'complete_setup.sql'), 'utf8');
+const task7Sql = fs.readFileSync(path.join(ROOT, 'supabase', 'task7_updates.sql'), 'utf8');
+
+test('complete_setup.sql adds is_verified', () => {
+  assert.ok(/is_verified\s+BOOLEAN/i.test(completeSql));
+});
+
+test('complete_setup.sql locks is_verified in update policy', () => {
+  const policyBlock = completeSql.match(/CREATE POLICY "Users can update own profile"[\s\S]*?;/);
+  assert.ok(policyBlock && /is_verified\s*=/.test(policyBlock[0]));
+});
+
+test('complete_setup.sql has slot-conflict partial unique index', () => {
+  assert.ok(/CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_no_double_booking/i.test(completeSql));
+  assert.ok(/WHERE status IN \('pending', 'confirmed'\)/i.test(completeSql));
+});
+
+test('task7_updates.sql is idempotent (IF NOT EXISTS / DROP IF EXISTS)', () => {
+  assert.ok(/ADD COLUMN IF NOT EXISTS is_verified/i.test(task7Sql));
+  assert.ok(/DROP POLICY IF EXISTS/i.test(task7Sql));
+  assert.ok(/CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_no_double_booking/i.test(task7Sql));
+});
+
+test('complete_setup.sql enables RLS on all four tables', () => {
+  for (const t of ['profiles', 'services', 'bookings', 'reviews']) {
+    assert.ok(new RegExp(`ALTER TABLE public\\.${t} ENABLE ROW LEVEL SECURITY`).test(completeSql), `missing RLS for ${t}`);
+  }
+});
+
+test('complete_setup.sql creates required triggers', () => {
+  for (const trg of ['on_auth_user_created', 'trg_set_booking_price', 'trg_validate_booking_update', 'trg_validate_review_submission', 'trg_validate_review_update']) {
+    assert.ok(completeSql.includes(trg), `missing trigger ${trg}`);
+  }
+});
+
+console.log('\n[3] GitHub Pages readiness (file checks)');
+
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+test('.nojekyll exists', () => {
+  assert.ok(fs.existsSync(path.join(ROOT, '.nojekyll')));
+});
+
+test('404.html exists with relative back link', () => {
+  const nf = fs.readFileSync(path.join(ROOT, '404.html'), 'utf8');
+  assert.ok(nf.includes('href="./"'));
+});
+
+test('script tags are relative with cache-busting version', () => {
+  for (const s of ['supabase-config.js', 'auth.js', 'services.js', 'bookings.js', 'reviews.js']) {
+    assert.ok(html.includes(`src="js/${s}?v=`), `missing versioned script tag for ${s}`);
+  }
+  assert.ok(!/src="\/js\//.test(html), 'found absolute /js/ path');
+});
+
+test('head has meta description, theme-color, favicon', () => {
+  assert.ok(html.includes('name="description"'));
+  assert.ok(html.includes('name="theme-color"'));
+  assert.ok(html.includes('rel="icon"'));
+});
+
+test('forgot/reset password pages wired', () => {
+  assert.ok(html.includes('id="page-forgot"'));
+  assert.ok(html.includes('id="page-reset"'));
+  assert.ok(html.includes("navigate('forgot')") || html.includes('forgot'));
+});
+
+test('auth.js uses origin+pathname for redirects', () => {
+  const auth = fs.readFileSync(path.join(ROOT, 'js', 'auth.js'), 'utf8');
+  assert.ok(auth.includes('resetPasswordForEmail'));
+  assert.ok(auth.includes('updateUser({ password })'));
+  assert.ok(auth.includes('window.location.origin + window.location.pathname'));
+  assert.ok(auth.includes('PASSWORD_RECOVERY'));
+});
+
+test('services.js selects is_verified and maps it to verified', () => {
+  const svc = fs.readFileSync(path.join(ROOT, 'js', 'services.js'), 'utf8');
+  assert.ok(svc.includes('is_verified'));
+  assert.ok(/verified:\s*s\.profiles\?\.is_verified === true/.test(svc));
+});
+
+test('skeleton styles and loaders exist', () => {
+  assert.ok(html.includes('.skel-card') && html.includes('@keyframes shimmer'));
+  assert.ok(svc => true); // placeholder no-op
+  const svcFile = fs.readFileSync(path.join(ROOT, 'js', 'services.js'), 'utf8');
+  const bkFile = fs.readFileSync(path.join(ROOT, 'js', 'bookings.js'), 'utf8');
+  assert.ok(svcFile.includes('skeletonCardHtml'));
+  assert.ok(bkFile.includes('skel-booking'));
+});
+
+test('docs/SUPABASE_SETUP.md exists', () => {
+  assert.ok(fs.existsSync(path.join(ROOT, 'docs', 'SUPABASE_SETUP.md')));
+});
+
+console.log(`\n${passed} passed, ${failed} failed\n`);
+process.exit(failed ? 1 : 0);

@@ -11,6 +11,21 @@ var bookingsLoading = false;
 var bookingsFilter = 'all'; // 'all', 'pending', 'confirmed', 'completed', 'cancelled'
 
 // ───────── Booking Insertion Helper (Shared by Single & Cart Checkout) ─────────
+const SLOT_CONFLICT_MESSAGE = 'That slot is already booked, please pick another time.';
+
+// True when the error is the DB unique-index violation on
+// (provider_id, booking_date, booking_time) for active bookings.
+function isSlotConflictError(err) {
+  if (!err) return false;
+  const text = `${err.code || ''} ${err.message || ''} ${err.details || ''} ${err.hint || ''}`;
+  return err.code === '23505' || /duplicate key|no_double_booking/i.test(text);
+}
+
+function friendlyBookingError(err) {
+  if (isSlotConflictError(err)) return SLOT_CONFLICT_MESSAGE;
+  return (err && err.message) || 'Failed to submit booking.';
+}
+
 async function insertBookingRecord({ serviceId, bookingDate, bookingTime, address, paymentMethod = 'pay_now', paymentStatus = 'paid' }) {
   if (!currentUser) throw new Error('Please sign in to book a service.');
 
@@ -32,6 +47,20 @@ async function insertBookingRecord({ serviceId, bookingDate, bookingTime, addres
   if (sErr || !service) throw new Error(`Service (${serviceId}) not found.`);
   if (!service.is_active) throw new Error(`"${service.service_name}" is currently deactivated/unavailable.`);
 
+  // Friendly pre-check for slot conflicts — the partial unique index
+  // idx_bookings_no_double_booking on bookings is the real enforcement.
+  const { data: conflicts } = await supabase
+    .from('bookings')
+    .select('id')
+    .eq('provider_id', service.provider_id)
+    .eq('booking_date', bookingDate)
+    .eq('booking_time', bookingTime)
+    .in('status', ['pending', 'confirmed'])
+    .limit(1);
+  if (conflicts && conflicts.length > 0) {
+    throw new Error(SLOT_CONFLICT_MESSAGE);
+  }
+
   // Insert real booking record into Supabase
   // Price and trigger validation run on the DB side
   const { data: newBooking, error: bErr } = await supabase
@@ -51,7 +80,7 @@ async function insertBookingRecord({ serviceId, bookingDate, bookingTime, addres
     .select()
     .single();
 
-  if (bErr) throw bErr;
+  if (bErr) throw new Error(friendlyBookingError(bErr));
   return newBooking;
 }
 
@@ -180,7 +209,8 @@ async function submitBooking(serviceId) {
     navigate('bookings');
   } catch (err) {
     console.error('Booking submission error:', err);
-    showToast('❌', err.message || 'Failed to submit booking.');
+    const isConflict = isSlotConflictError(err) || (err && err.message === SLOT_CONFLICT_MESSAGE);
+    showToast(isConflict ? '⚠️' : '❌', friendlyBookingError(err));
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -390,10 +420,21 @@ function renderBookingsPage() {
     : 'Track your scheduled home helper appointments and service status.';
 
   if (bookingsLoading) {
+    const skelBooking = `
+      <div class="skel-booking">
+        <div class="skel-line" style="width:28%;"></div>
+        <div class="skel-line" style="width:55%;"></div>
+        <div class="skel-line skel-thin" style="width:80%;"></div>
+        <div class="skel-line skel-thin" style="width:65%;"></div>
+      </div>
+    `;
     container.innerHTML = `
-      <div style="text-align:center;padding:50px 20px;">
-        <div style="font-size:36px;animation:bounce 1s infinite;">🌸</div>
-        <p style="margin-top:12px;font-weight:600;color:var(--text);">Loading your bookings…</p>
+      <div style="margin-bottom: 24px;">
+        <h2 class="section-title" style="font-size:26px;">${isProvider ? '🔧 ' : '📋 '}${pageTitle}</h2>
+        <p style="color:var(--text-muted);font-size:14px;margin-top:4px;">${pageSubtitle}</p>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        ${new Array(4).fill(0).map(() => skelBooking).join('')}
       </div>
     `;
     return;
@@ -508,16 +549,23 @@ function renderBookingsPage() {
     <!-- Bookings List -->
     ${filtered.length === 0 ? `
       <div style="text-align:center;padding:50px 20px;background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);">
-        <div style="font-size:50px;margin-bottom:12px;">📋</div>
-        <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:6px;">No Bookings Found</h3>
+        <div style="font-size:50px;margin-bottom:12px;">${bookingsFilter === 'all' ? '📋' : ({ pending: '⏳', confirmed: '✅', completed: '🎉', cancelled: '❌' }[bookingsFilter] || '📋')}</div>
+        <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:6px;">
+          ${bookingsFilter === 'all' ? 'No Bookings Yet' : `No ${bookingsFilter.charAt(0).toUpperCase() + bookingsFilter.slice(1)} Bookings`}
+        </h3>
         <p style="font-size:13px;color:var(--text-muted);max-width:380px;margin:0 auto 18px;">
           ${bookingsFilter === 'all'
-            ? (isProvider ? 'You do not have any incoming booking requests yet.' : 'You have not booked any services yet.')
-            : `No bookings currently in "${bookingsFilter}" status.`}
+            ? (isProvider ? 'No booking requests yet — when a customer books one of your services, it will show up here.' : 'Nothing here yet! Browse helpers and book your first service.')
+            : `You don't have any ${bookingsFilter} bookings right now. Check another tab or book a new service.`}
         </p>
-        ${!isProvider && bookingsFilter === 'all' ? `
-          <button class="btn-primary" onclick="navigate('browse')" style="margin:0 auto;display:inline-flex;">🔍 Browse Services</button>
-        ` : ''}
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          ${bookingsFilter !== 'all' ? `
+            <button class="btn-outline" style="color:var(--primary);border-color:var(--primary);" onclick="setBookingsFilter('all')">📋 View All Bookings</button>
+          ` : ''}
+          ${!isProvider ? `
+            <button class="btn-primary" onclick="navigate('browse')" style="margin:0 auto;display:inline-flex;">🔍 Browse Services</button>
+          ` : ''}
+        </div>
       </div>
     ` : `
       <div style="display:flex; flex-direction:column; gap:16px;">

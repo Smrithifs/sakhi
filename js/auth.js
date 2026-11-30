@@ -20,6 +20,12 @@ async function initAuth() {
 
   // 2. Listen for auth state changes (login / logout / token refresh)
   supabase.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      // User clicked a password-reset link — show the "set new password" form
+      currentUser = session?.user || currentUser;
+      navigate('reset');
+      return;
+    }
     if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
       currentUser = session.user;
       await fetchProfile();
@@ -88,7 +94,8 @@ async function handleSignup(e) {
     email,
     password,
     options: {
-      data: { full_name: fullName, phone, role }
+      data: { full_name: fullName, phone, role },
+      emailRedirectTo: window.location.origin + window.location.pathname
     }
   });
 
@@ -137,6 +144,72 @@ async function handleLogin(e) {
   }
 
   showToast('✅', 'Welcome back!');
+}
+
+// ───────── Forgot Password ─────────
+async function handleForgotPassword(e) {
+  e.preventDefault();
+
+  const email = document.getElementById('forgot-email').value.trim();
+  if (!email) {
+    showToast('⚠️', 'Please enter your email address.');
+    return;
+  }
+
+  const btn = document.getElementById('forgot-btn');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + window.location.pathname
+  });
+
+  btn.disabled = false;
+  btn.textContent = originalText;
+
+  if (error) {
+    showToast('❌', error.message);
+    return;
+  }
+
+  showToast('📧', 'Password reset link sent! Check your email.');
+  navigate('login');
+}
+
+// ───────── Reset Password (after email link) ─────────
+async function handleResetPassword(e) {
+  e.preventDefault();
+
+  const password  = document.getElementById('reset-password').value;
+  const confirmPw = document.getElementById('reset-confirm-password').value;
+
+  if (password.length < 6) {
+    showToast('⚠️', 'Password must be at least 6 characters.');
+    return;
+  }
+  if (password !== confirmPw) {
+    showToast('⚠️', 'Passwords do not match.');
+    return;
+  }
+
+  const btn = document.getElementById('reset-btn');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Updating…';
+
+  const { error } = await supabase.auth.updateUser({ password });
+
+  btn.disabled = false;
+  btn.textContent = originalText;
+
+  if (error) {
+    showToast('❌', error.message);
+    return;
+  }
+
+  showToast('✅', 'Password updated! Please sign in.');
+  navigate('login');
 }
 
 // ───────── Log Out ─────────
@@ -242,7 +315,10 @@ function renderLoginPage() {
           <label class="form-label">🔒 Password</label>
           <input class="form-input" type="password" id="login-password" placeholder="Enter your password" required>
         </div>
-        <button class="book-btn" type="submit" id="login-btn" style="margin-top:8px;">Sign In →</button>
+        <div style="text-align:right;margin-top:-6px;margin-bottom:14px;">
+          <a href="#" onclick="event.preventDefault();navigate('forgot')" style="color:var(--primary);font-size:13px;font-weight:600;text-decoration:none;">Forgot password?</a>
+        </div>
+        <button class="book-btn" type="submit" id="login-btn" style="margin-top:0;">Sign In →</button>
         <p style="text-align:center;margin-top:18px;font-size:13px;color:var(--text-muted);">
           Don't have an account?
           <a href="#" onclick="event.preventDefault();navigate('signup')" style="color:var(--primary);font-weight:600;text-decoration:none;">Create one</a>
@@ -299,6 +375,52 @@ function renderSignupPage() {
           Already have an account?
           <a href="#" onclick="event.preventDefault();navigate('login')" style="color:var(--primary);font-weight:600;text-decoration:none;">Sign in</a>
         </p>
+      </form>
+    </div>
+  `;
+}
+
+function renderForgotPasswordPage() {
+  return `
+    <div class="section" style="max-width:440px;margin:0 auto;">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="font-size:48px;margin-bottom:12px;">🔐</div>
+        <h2 class="section-title" style="font-size:28px;">Reset <span>Password</span></h2>
+        <p style="color:var(--text-muted);font-size:14px;margin-top:6px;">Enter your email and we'll send you a reset link.</p>
+      </div>
+      <form onsubmit="handleForgotPassword(event)" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;box-shadow:var(--shadow);">
+        <div class="form-group">
+          <label class="form-label">📧 Email</label>
+          <input class="form-input" type="email" id="forgot-email" placeholder="your@email.com" required>
+        </div>
+        <button class="book-btn" type="submit" id="forgot-btn" style="margin-top:8px;">Send Reset Link →</button>
+        <p style="text-align:center;margin-top:18px;font-size:13px;color:var(--text-muted);">
+          Remembered it?
+          <a href="#" onclick="event.preventDefault();navigate('login')" style="color:var(--primary);font-weight:600;text-decoration:none;">Back to Sign In</a>
+        </p>
+      </form>
+    </div>
+  `;
+}
+
+function renderResetPasswordPage() {
+  return `
+    <div class="section" style="max-width:440px;margin:0 auto;">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="font-size:48px;margin-bottom:12px;">🔑</div>
+        <h2 class="section-title" style="font-size:28px;">Set New <span>Password</span></h2>
+        <p style="color:var(--text-muted);font-size:14px;margin-top:6px;">Choose a new password for your Sakhi account.</p>
+      </div>
+      <form onsubmit="handleResetPassword(event)" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;box-shadow:var(--shadow);">
+        <div class="form-group">
+          <label class="form-label">🔒 New Password</label>
+          <input class="form-input" type="password" id="reset-password" placeholder="Minimum 6 characters" required minlength="6">
+        </div>
+        <div class="form-group">
+          <label class="form-label">🔒 Confirm New Password</label>
+          <input class="form-input" type="password" id="reset-confirm-password" placeholder="Re-enter your password" required>
+        </div>
+        <button class="book-btn" type="submit" id="reset-btn" style="margin-top:8px;">Update Password →</button>
       </form>
     </div>
   `;

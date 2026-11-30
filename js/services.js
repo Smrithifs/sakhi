@@ -46,7 +46,8 @@ async function fetchServices() {
         created_at,
         profiles:provider_id (
           full_name,
-          role
+          role,
+          is_verified
         )
       `)
       .order('created_at', { ascending: false });
@@ -87,7 +88,7 @@ async function fetchServices() {
         bg: meta.bg,
         rating: 4.9,
         jobs: 120,
-        verified: true,
+        verified: s.profiles?.is_verified === true,
         exp: '3+ yrs',
         skills: parsedSkills,
         raw_skills: s.skills || ''
@@ -107,14 +108,23 @@ async function fetchServices() {
 }
 
 // ───────── Loading, Error & Empty States ─────────
-function renderLoadingStates() {
-  const loadingHtml = `
-    <div style="grid-column: 1 / -1; text-align: center; padding: 48px 20px; color: var(--text-muted);">
-      <div style="font-size: 36px; animation: bounce 1s infinite;">🌸</div>
-      <p style="margin-top: 12px; font-weight: 600; font-size: 15px; color: var(--text);">Loading services from Supabase...</p>
-      <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Connecting to your helper network</p>
+// Shimmer skeleton cards shown in the service grids while fetchServices() runs.
+function skeletonCardHtml() {
+  return `
+    <div class="skel-card">
+      <div class="skel-banner"></div>
+      <div class="skel-body">
+        <div class="skel-line" style="width:70%;"></div>
+        <div class="skel-line skel-thin" style="width:45%;"></div>
+        <div class="skel-line skel-thin" style="width:60%;"></div>
+        <div class="skel-line skel-thin" style="width:35%;"></div>
+      </div>
     </div>
   `;
+}
+
+function renderLoadingStates() {
+  const loadingHtml = new Array(8).fill(0).map(skeletonCardHtml).join('');
 
   const fg = document.getElementById('featuredGrid');
   const ng = document.getElementById('newGrid');
@@ -336,7 +346,7 @@ function providerCard(p) {
           <img src="${p.image_url}" alt="${safeName}" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; z-index:0;" onerror="this.remove()">
         ` : ''}
         <div class="card-avatar" style="animation-delay:${Math.random() * 2}s; position:relative; z-index:0;">${p.emoji}</div>
-        ${p.verified ? '<div class="verified-badge" style="z-index:2;">✅ Verified</div>' : ''}
+        ${p.verified ? '<div class="verified-badge" style="z-index:2;">✔ Verified</div>' : ''}
       </div>
       <div class="card-body">
         <div class="card-name" title="${safeName}">${safeName}</div>
@@ -380,7 +390,7 @@ function openDetail(id) {
         <img src="${p.image_url}" alt="${safeName}" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; z-index:0;" onerror="this.remove()">
       ` : ''}
       <div class="detail-avatar" style="position:relative; z-index:0;">${p.emoji}</div>
-      ${p.verified ? '<div style="position:absolute;top:14px;right:14px;background:#fff;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;color:#00897b;box-shadow:0 2px 8px rgba(0,0,0,0.12);z-index:2;">✅ Verified</div>' : ''}
+      ${p.verified ? '<div style="position:absolute;top:14px;right:14px;background:#fff;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;color:#00897b;box-shadow:0 2px 8px rgba(0,0,0,0.12);z-index:2;">✔ Verified</div>' : ''}
     `;
   }
 
@@ -401,7 +411,7 @@ function openDetail(id) {
         <span class="detail-skill">🏷 ${safeCat}</span>
         <span class="detail-skill">📍 ${safeLocation}</span>
         <span class="detail-skill">👤 ${safeProvider}</span>
-        <span class="detail-skill">🛡 Verified</span>
+        ${p.verified ? '<span class="detail-skill">🛡 Verified</span>' : ''}
       </div>
     `;
   }
@@ -490,7 +500,8 @@ function renderCart() {
     el.innerHTML = `
       <div class="empty-cart">
         <div class="empty-icon">🛒</div>
-        <p>Your cart is empty.<br>Browse services to add items.</p>
+        <h3 style="font-family:'Playfair Display',serif;font-size:22px;font-weight:800;color:var(--text);margin-bottom:8px;">Your cart is feeling light</h3>
+        <p style="font-size:15px;margin-bottom:20px;">No services added yet — browse our verified helpers and add a few favourites to get started.</p>
         <button class="btn-primary" onclick="navigate('browse')" style="margin:0 auto;display:flex;">🔍 Browse Services</button>
       </div>
     `;

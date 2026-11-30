@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sakhi — Your Trusted Helper Network</title>
+<meta name="description" content="Sakhi connects Indian households with verified, background-checked domestic helpers for cooking, cleaning, childcare, tutoring, elder care, beauty and wellness services.">
+<meta name="theme-color" content="#c2185b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
@@ -704,6 +707,33 @@ body {
 }
 .no-results .no-icon { font-size: 60px; margin-bottom: 16px; }
 
+/* Loading skeletons (shimmer placeholders) */
+.skel-card {
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: var(--card-radius); overflow: hidden;
+}
+.skel-banner, .skel-line {
+  background: linear-gradient(90deg, #fdf0f5 25%, #fbe3ee 50%, #fdf0f5 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+.skel-banner { height: 130px; }
+.skel-body { padding: 14px 16px 16px; }
+.skel-line {
+  height: 12px; border-radius: 6px; margin-bottom: 10px;
+}
+.skel-line:last-child { margin-bottom: 0; }
+.skel-thin { height: 10px; }
+.skel-booking {
+  background: #fff; border: 1.5px solid var(--border);
+  border-radius: var(--card-radius); padding: 22px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 /* Empty cart */
 .empty-cart {
   text-align: center; padding: 60px 20px;
@@ -975,6 +1005,12 @@ body {
   <!-- LOGIN PAGE -->
   <div class="page" id="page-login"></div>
 
+  <!-- FORGOT PASSWORD PAGE -->
+  <div class="page" id="page-forgot"></div>
+
+  <!-- RESET PASSWORD PAGE -->
+  <div class="page" id="page-reset"></div>
+
   <!-- SIGNUP PAGE -->
   <div class="page" id="page-signup"></div>
 
@@ -1244,6 +1280,12 @@ function navigate(page) {
   if(page === 'signup') {
     document.getElementById('page-signup').innerHTML = typeof renderSignupPage === 'function' ? renderSignupPage() : '';
   }
+  if(page === 'forgot') {
+    document.getElementById('page-forgot').innerHTML = typeof renderForgotPasswordPage === 'function' ? renderForgotPasswordPage() : '';
+  }
+  if(page === 'reset') {
+    document.getElementById('page-reset').innerHTML = typeof renderResetPasswordPage === 'function' ? renderResetPasswordPage() : '';
+  }
 }
 
 function goBack() { navigate(prevPage === 'detail' ? 'browse' : prevPage); }
@@ -1403,7 +1445,7 @@ function renderCheckout() {
       </div>
     `;
   } else if(checkoutStep === 3) {
-    const res = checkoutResult || { successfulCount: 0, failedCount: 0, createdIds: [] };
+    const res = checkoutResult || { successfulCount: 0, failedCount: 0, failures: [], createdIds: [] };
     container.innerHTML = `
       <div class="success-screen">
         <div class="success-icon">🎉</div>
@@ -1412,7 +1454,14 @@ function renderCheckout() {
           Successfully created <strong>${res.successfulCount}</strong> service booking${res.successfulCount !== 1 ? 's' : ''} in your database.
         </p>
         ${res.failedCount > 0 ? `
-          <p style="color:#c62828;font-size:13px;margin-top:6px;">⚠️ ${res.failedCount} service(s) could not be booked (they may be deactivated or unavailable) and remain in your cart.</p>
+          <div style="margin-top:14px;background:#fff8e1;border:1.5px solid #ffe082;border-radius:12px;padding:14px 16px;max-width:420px;text-align:left;">
+            <div style="font-size:13px;font-weight:700;color:#e65100;margin-bottom:8px;">⚠️ ${res.failedCount} service(s) could not be booked and remain in your cart:</div>
+            ${(res.failures || []).map(f => `
+              <div style="font-size:12px;color:var(--text);margin-bottom:4px;">
+                • <strong>${typeof escapeHTML === 'function' ? escapeHTML(f.name) : f.name}</strong> — ${typeof escapeHTML === 'function' ? escapeHTML(f.reason) : f.reason}
+              </div>
+            `).join('')}
+          </div>
         ` : ''}
         <p style="margin-top:14px;font-size:13px;color:var(--text-muted);">
           Each helper has received your booking request and will confirm their arrival.
@@ -1502,6 +1551,7 @@ async function processCartCheckout() {
 
   const successfulIds = [];
   const createdBookings = [];
+  const failedItems = [];
   let failedCount = 0;
 
   for (const item of cart) {
@@ -1519,6 +1569,10 @@ async function processCartCheckout() {
     } catch (err) {
       console.error(`Failed to book service ${item.id}:`, err);
       failedCount++;
+      failedItems.push({
+        name: item.service_name || item.name || 'Service',
+        reason: (typeof friendlyBookingError === 'function') ? friendlyBookingError(err) : (err.message || 'Unavailable')
+      });
     }
   }
 
@@ -1529,6 +1583,7 @@ async function processCartCheckout() {
   checkoutResult = {
     successfulCount: successfulIds.length,
     failedCount: failedCount,
+    failures: failedItems,
     createdIds: createdBookings.map(b => b.id)
   };
 
@@ -1672,10 +1727,10 @@ function sendChatMsg(msg) {
   document.getElementById('chatInput').value = '';
 }
 </script>
-<script src="js/supabase-config.js"></script>
-<script src="js/auth.js"></script>
-<script src="js/services.js"></script>
-<script src="js/bookings.js"></script>
-<script src="js/reviews.js"></script>
+<script src="js/supabase-config.js?v=7"></script>
+<script src="js/auth.js?v=7"></script>
+<script src="js/services.js?v=7"></script>
+<script src="js/bookings.js?v=7"></script>
+<script src="js/reviews.js?v=7"></script>
 </body>
 </html>

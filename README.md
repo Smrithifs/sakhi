@@ -1,5 +1,7 @@
 # 🌸 Sakhi — Your Trusted Helper Network
 
+**Live demo:** https://smrithifs.github.io/sakhi/
+
 Sakhi is a modern web application connecting Indian households with verified, background-checked domestic helpers for cooking, cleaning, childcare, tutoring, elder care, beauty, and wellness services.
 
 The platform provides a seamless, secure, role-based experience for both **Customers** (seeking services) and **Service Providers** (offering their skills), backed by **Supabase** authentication, PostgreSQL database, Row Level Security (RLS), and database-level business integrity triggers.
@@ -39,6 +41,14 @@ The platform provides a seamless, secure, role-based experience for both **Custo
 - **Responsive Design**: Tailored desktop sidebar, tablet fluid layouts, and mobile bottom navigation bar (`#bottomNav`).
 - **Sakhi Assistant**: Interactive helper chatbot answering common service and pricing queries.
 
+### ✅ Task 7 Enhancements
+- **GitHub Pages Ready**: All asset paths are relative, `.nojekyll` is included, cache-busting `?v=` tags on scripts, custom `404.html`, and auth redirects that work on the `/sakhi/` sub-path.
+- **Forgot Password**: "Forgot password?" link on the login page sends a Supabase reset email; the `PASSWORD_RECOVERY` event renders a "Set new password" form (length + match validated).
+- **Booking Slot Conflict Guard**: A partial unique index `(provider_id, booking_date, booking_time) WHERE status IN ('pending','confirmed')` blocks double-booking at the database level, with a friendly "That slot is already booked" message. Cart checkout keeps successful bookings and reports each failure reason.
+- **Verified Badge**: `profiles.is_verified` (admin-set only — locked by RLS) shows a **✔ Verified** badge on service cards and the detail page.
+- **Loading Skeletons**: Shimmer placeholders on service grids and the bookings page while data loads.
+- **Friendly Empty States**: Cart, per-status bookings tabs, and no-search-results all show helpful messages and next actions.
+
 ---
 
 ## 🛠️ Tech Stack
@@ -56,7 +66,11 @@ The platform provides a seamless, secure, role-based experience for both **Custo
 ```text
 d:\Sakhi\
 ├── index.html                  # Single-Page Application (SPA) container
-├── vercel.json                 # Vercel deployment routing configuration
+├── 404.html                    # Custom not-found page (GitHub Pages)
+├── .nojekyll                   # Disables Jekyll processing on GitHub Pages
+├── vercel.json                 # Vercel deployment routing configuration (secondary)
+├── docs\
+│   └── SUPABASE_SETUP.md       # Click-by-click Supabase dashboard setup guide
 ├── .env.example                # Environment variables template
 ├── .gitignore                  # Git ignore rules (.env, node_modules)
 ├── README.md                   # Complete documentation
@@ -69,6 +83,7 @@ d:\Sakhi\
 ├── supabase\
 │   ├── complete_setup.sql      # All-in-one idempotent database setup script (Recommended)
 │   ├── task6_updates.sql       # Task 6 schema migration (payment fields, index, trigger)
+│   ├── task7_updates.sql       # Task 7 migration (is_verified, locked update policy, slot-conflict index)
 │   ├── schema.sql              # Step 1: Profiles table, RLS, and auth trigger
 │   ├── services.sql            # Step 2: Services table, RLS, and discovery policies
 │   ├── bookings.sql            # Step 3: Bookings table, RLS, price trigger, and status validator
@@ -83,6 +98,8 @@ d:\Sakhi\
 
 ## 🚀 Supabase Database Setup
 
+> **Full click-by-click guide:** see [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md) — it covers the SQL Editor steps, Auth URL configuration, disabling email confirmation for demos, creating demo accounts, running sample services, and verifying a provider.
+
 Follow these steps to configure your Supabase backend:
 
 ### Option A: All-in-One Setup (Recommended)
@@ -90,7 +107,8 @@ Follow these steps to configure your Supabase backend:
 2. In the left sidebar, navigate to the **SQL Editor**.
 3. Click **New Query**.
 4. Open `supabase/complete_setup.sql` from this repository, copy its entire contents, paste it into the editor, and click **Run**.
-5. All tables (`profiles`, `services`, `bookings`, `reviews`), indexes, Row Level Security policies, validation triggers, and the `provider_rating_stats` view will be created.
+5. All tables (`profiles`, `services`, `bookings`, `reviews`), indexes, Row Level Security policies, validation triggers, the `provider_rating_stats` view, `profiles.is_verified`, and the booking slot-conflict index will be created.
+6. The script is fully idempotent — safe to re-run on an existing project.
 
 ### Option B: Modular Execution Order
 If you prefer running individual scripts in sequence, execute them in this exact order:
@@ -98,6 +116,12 @@ If you prefer running individual scripts in sequence, execute them in this exact
 2. `supabase/services.sql` (Creates services table and public discovery policies)
 3. `supabase/bookings.sql` (Creates bookings table, pricing triggers, and status rules)
 4. `supabase/reviews.sql` (Creates reviews table, review validation triggers, and rating views)
+5. `supabase/task6_updates.sql` (Payment columns, payment-status index, updated booking update trigger)
+6. `supabase/task7_updates.sql` (`is_verified` column, locked profile update policy, slot-conflict unique index)
+
+> ⚠️ If your database already has pending/confirmed bookings that share the same
+> provider + date + time slot, the Task 7 index will fail until you resolve the
+> duplicates (cancel or complete one of them) and re-run.
 
 ---
 
@@ -111,6 +135,15 @@ Once the database schema is in place:
 4. In your Supabase **SQL Editor**, open `supabase/sample_services.sql` and click **Run**.
 5. The automated script will automatically detect your provider account and insert 10 sample service listings across Cleaning, Cooking, Childcare, Elder Care, Tutoring, Beauty, and Yoga.
 6. Refresh your browser to see the live service cards!
+
+### Demo Logins
+
+| Role | Email | Password |
+|---|---|---|
+| Customer | `customer@example.com` | *(fill in)* |
+| Provider | `provider@example.com` | *(fill in)* |
+
+> Demo accounts are created through the app signup (see `docs/SUPABASE_SETUP.md` Step 4). Fill in the real credentials here before sharing.
 
 ---
 
@@ -142,9 +175,22 @@ Open `http://localhost:3000` in your web browser.
 
 ## 🌐 Deployment Instructions
 
+> **GitHub Pages is the primary deployment** — the app is live at
+> https://smrithifs.github.io/sakhi/ (served from a sub-path, so all asset
+> paths are relative and `.nojekyll` is included). `vercel.json` is kept for
+> optional Vercel hosting.
+
 Sakhi can be hosted on any modern static hosting service:
 
-### 1. Vercel Deployment
+### 1. GitHub Pages (Primary)
+1. Go to repository **Settings** → **Pages**.
+2. Select **Source**: `Deploy from a branch`.
+3. Branch: `main` (or current branch), Folder: `/ (root)`.
+4. Click **Save**.
+5. The site is served at `https://smrithifs.github.io/sakhi/`. Missing pages
+   show the custom `404.html`.
+
+### 2. Vercel Deployment
 1. Install the Vercel CLI or connect your repository on [vercel.com](https://vercel.com).
 2. The included `vercel.json` ensures client-side routes redirect cleanly to `index.html`:
    ```json
@@ -156,17 +202,11 @@ Sakhi can be hosted on any modern static hosting service:
    ```
 3. Run `vercel` from the root directory and follow the prompts.
 
-### 2. Netlify Deployment
+### 3. Netlify Deployment
 1. Drag and drop the `Sakhi` root directory directly onto the [Netlify Drop](https://app.netlify.com/drop) dashboard, OR
 2. Link your Git repository on Netlify.
 3. Build command: *(leave blank)*.
 4. Publish directory: `.` (root directory).
-
-### 3. GitHub Pages
-1. Go to repository **Settings** → **Pages**.
-2. Select **Source**: `Deploy from a branch`.
-3. Branch: `main` (or current branch), Folder: `/ (root)`.
-4. Click **Save**.
 
 ---
 
@@ -196,6 +236,8 @@ To ensure authentication redirects and email verification links resolve correctl
 - **Price Tampering Protection**: Trigger `trg_set_booking_price` enforces the true database service price upon booking creation.
 - **Status Validation**: Trigger `trg_validate_booking_update` prevents unauthorized status changes.
 - **Reviews Integrity**: Trigger `trg_validate_review_submission` and a database `UNIQUE(booking_id)` constraint enforce that only completed bookings can be reviewed once by the customer who booked it.
+- **Verified Badge**: `profiles.is_verified` defaults to `false` and is locked by the profile update policy — only an admin can set it via SQL.
+- **Slot Conflicts**: Partial unique index `idx_bookings_no_double_booking` prevents two active (`pending`/`confirmed`) bookings for the same provider at the same `booking_date` + `booking_time`.
 
 ---
 
@@ -224,6 +266,10 @@ node scratch/test_final_integration.js
 
 ---
 
-## 📄 License
+## � Screenshots
+
+UI screenshots will be added to a `/screenshots` folder in this repository.
+
+## �📄 License
 
 This project is developed for the **Sakhi Helper Network**. All rights reserved.
