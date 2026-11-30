@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sakhi — Your Trusted Helper Network</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 :root {
   --primary: #c2185b;
@@ -782,6 +783,15 @@ body {
     <div class="nav-item" onclick="navigate('profile')">
       <span class="nav-icon">👤</span> Profile
     </div>
+    <div class="nav-item" data-auth="logged-in" onclick="navigate('bookings')" style="display:none;">
+      <span class="nav-icon">📋</span> Bookings
+    </div>
+    <div class="nav-item" data-auth="logged-out" onclick="navigate('login')">
+      <span class="nav-icon">🔑</span> Sign In
+    </div>
+    <div class="nav-item" data-auth="logged-in" onclick="handleLogout()" style="display:none;">
+      <span class="nav-icon">🚪</span> Logout
+    </div>
   </nav>
 
   <div class="sidebar-categories">
@@ -826,8 +836,8 @@ body {
   <div class="sidebar-profile" onclick="navigate('profile')">
     <div class="profile-avatar">👩</div>
     <div>
-      <div class="profile-name" id="profileName">Asha Sharma</div>
-      <div class="profile-badge">⭐ Premium Member</div>
+      <div class="profile-name" id="profileName">Guest</div>
+      <div class="profile-badge">🔑 Sign In</div>
     </div>
     <span class="profile-arrow">›</span>
   </div>
@@ -957,6 +967,17 @@ body {
     </div>
   </div>
 
+  <!-- BOOKINGS PAGE -->
+  <div class="page" id="page-bookings">
+    <div class="section" id="bookingsContent"></div>
+  </div>
+
+  <!-- LOGIN PAGE -->
+  <div class="page" id="page-login"></div>
+
+  <!-- SIGNUP PAGE -->
+  <div class="page" id="page-signup"></div>
+
   <!-- PROFILE PAGE -->
   <div class="page" id="page-profile">
     <div class="section">
@@ -1003,8 +1024,14 @@ body {
       <span class="bni-icon">🛒</span><span>Cart</span>
       <span class="bni-badge" id="cartBadgeMobile2">0</span>
     </div>
+    <div class="bottom-nav-item" onclick="navigate('bookings')" id="bnav-bookings" data-auth="logged-in" style="display:none;">
+      <span class="bni-icon">📋</span><span>Bookings</span>
+    </div>
     <div class="bottom-nav-item" onclick="navigate('profile')" id="bnav-profile">
       <span class="bni-icon">👤</span><span>Profile</span>
+    </div>
+    <div class="bottom-nav-item" onclick="navigate('login')" id="bnav-login" data-auth="logged-out">
+      <span class="bni-icon">🔑</span><span>Sign In</span>
     </div>
   </div>
 </nav>
@@ -1030,63 +1057,120 @@ body {
   </div>
 </div>
 
+<!-- REVIEW MODAL -->
+<div id="reviewModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#fff; border-radius:var(--card-radius); max-width:440px; width:100%; padding:28px; box-shadow:var(--shadow-lg); border:1.5px solid var(--border);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 style="font-family:'Playfair Display',serif; font-size:20px; font-weight:800; color:var(--text);">Leave a Review</h3>
+      <button onclick="closeReviewModal()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted);">&times;</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:18px;">How was your experience with <strong id="reviewModalService">this service</strong>?</p>
+
+    <div style="text-align:center; margin-bottom:18px; padding:14px; background:var(--bg); border-radius:14px;">
+      <div style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px; letter-spacing:0.8px;">Select Rating</div>
+      <div style="display:flex; justify-content:center; gap:8px;">
+        <span id="starBtn_1" onclick="setReviewRating(1)" style="font-size:32px; cursor:pointer; transition:all 0.15s;">⭐</span>
+        <span id="starBtn_2" onclick="setReviewRating(2)" style="font-size:32px; cursor:pointer; transition:all 0.15s;">⭐</span>
+        <span id="starBtn_3" onclick="setReviewRating(3)" style="font-size:32px; cursor:pointer; transition:all 0.15s;">⭐</span>
+        <span id="starBtn_4" onclick="setReviewRating(4)" style="font-size:32px; cursor:pointer; transition:all 0.15s;">⭐</span>
+        <span id="starBtn_5" onclick="setReviewRating(5)" style="font-size:32px; cursor:pointer; transition:all 0.15s;">⭐</span>
+      </div>
+      <div id="ratingDescription" style="font-size:12px; color:var(--primary); font-weight:600; margin-top:8px;">5 stars — Excellent service!</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Review Feedback (Optional)</label>
+      <textarea class="form-input" id="reviewCommentInput" style="resize:vertical; min-height:80px;" placeholder="Share your experience with this helper..."></textarea>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:18px;">
+      <button class="book-btn" id="submitReviewBtn" onclick="submitReview()" style="flex:1;">Submit Review</button>
+      <button onclick="closeReviewModal()" style="background:none; border:1.5px solid var(--border); border-radius:12px; padding:12px 18px; color:var(--text-muted); font-size:14px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- SERVICE MODAL (Provider Add/Edit) -->
+<div id="serviceModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:1050; align-items:center; justify-content:center; backdrop-filter:blur(4px); padding:20px; box-sizing:border-box;">
+  <div style="background:#fff; border-radius:24px; padding:32px; max-width:540px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,0.25); max-height:90vh; overflow-y:auto; box-sizing:border-box;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <h3 id="serviceModalTitle" style="font-family:'Playfair Display',serif; font-size:22px; font-weight:800; color:var(--text); margin:0;">Add New Service</h3>
+      <button onclick="closeServiceModal()" style="background:none; border:none; font-size:22px; cursor:pointer; color:var(--text-muted); padding:4px 8px; border-radius:8px;">✕</button>
+    </div>
+    <form id="serviceForm" onsubmit="handleSaveService(event)">
+      <input type="hidden" id="serviceEditId" value="">
+      <div class="form-group">
+        <label class="form-label">Service Title *</label>
+        <input class="form-input" type="text" id="serviceTitleInput" required placeholder="e.g. Traditional Home Cooking">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category *</label>
+        <select class="form-input" id="serviceCategorySelect" required>
+          <option value="Cleaning">Cleaning</option>
+          <option value="Cooking">Cooking</option>
+          <option value="Childcare">Childcare</option>
+          <option value="Elderly Care">Elderly Care</option>
+          <option value="Tutoring">Tutoring</option>
+          <option value="Beauty">Beauty</option>
+          <option value="Yoga">Yoga</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description *</label>
+        <textarea class="form-input" id="serviceDescriptionInput" required style="resize:vertical; min-height:80px;" placeholder="Describe what you provide, your specialties, etc."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Price (₹ / hr) *</label>
+          <input class="form-input" type="number" id="servicePriceInput" required min="1" step="1" placeholder="400">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Location / City *</label>
+          <input class="form-input" type="text" id="serviceLocationInput" required placeholder="Indiranagar, Bengaluru">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Skills / Tags (Optional)</label>
+        <input class="form-input" type="text" id="serviceSkillsInput" placeholder="e.g. South Indian, North Indian, Meal Prep">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Image URL (Optional)</label>
+        <input class="form-input" type="url" id="serviceImageInput" placeholder="https://images.unsplash.com/...">
+      </div>
+      <div class="form-group" style="display:flex; align-items:center; gap:10px; margin-top:8px;">
+        <input type="checkbox" id="serviceActiveInput" checked style="width:18px; height:18px; accent-color:var(--primary); cursor:pointer;">
+        <label for="serviceActiveInput" style="font-size:14px; font-weight:600; color:var(--text); cursor:pointer;">List as Active (Visible in discovery)</label>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:24px;">
+        <button class="book-btn" type="submit" id="saveServiceBtn" style="flex:1;">Save Service</button>
+        <button type="button" onclick="closeServiceModal()" style="background:none; border:1.5px solid var(--border); border-radius:12px; padding:12px 18px; color:var(--text-muted); font-size:14px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif;">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- DEMO PAYMENT MODAL -->
+<div id="demoPaymentModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:1060; align-items:center; justify-content:center; backdrop-filter:blur(4px); padding:20px; box-sizing:border-box;">
+  <div style="background:#fff; border-radius:24px; padding:32px; max-width:440px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,0.25); text-align:center; box-sizing:border-box;">
+    <div style="font-size:52px; margin-bottom:12px;">💳</div>
+    <h3 id="demoPaymentTitle" style="font-family:'Playfair Display',serif; font-size:22px; font-weight:800; color:var(--text); margin-bottom:8px;">Demo Online Payment</h3>
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:18px;">This is a simulated instant payment gateway for demonstration purposes.</p>
+    <div style="background:var(--bg); border:1.5px solid var(--border); border-radius:16px; padding:18px; margin-bottom:20px;">
+      <div style="font-size:12px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">Amount to Pay</div>
+      <div id="demoPaymentAmount" style="font-size:32px; font-weight:800; color:var(--primary); margin:6px 0;">₹0</div>
+      <div id="demoPaymentDetails" style="font-size:13px; color:var(--text); font-weight:500;">Service Booking</div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button class="book-btn" id="confirmDemoPayBtn" style="flex:1;">✅ Complete Demo Payment</button>
+      <button onclick="closeDemoPaymentModal()" style="background:none; border:1.5px solid var(--border); border-radius:12px; padding:12px 18px; color:var(--text-muted); font-size:14px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif;">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <script>
-// ===================== DATA =====================
-const PROVIDERS = [
-  // Cleaning
-  { id:1, name:"Sunita Devi", role:"Deep Cleaning Expert", cat:"Cleaning", rating:4.9, jobs:312, price:350, emoji:"🧹", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"5 yrs", loc:"Indiranagar", about:"Sunita specialises in deep home cleaning including kitchen degrease, bathroom scrub, floor mopping and dusting. She brings her own eco-friendly supplies and works with a systematic approach to leave your home spotless.", skills:["Deep Clean","Kitchen","Bathroom","Eco Supplies"] },
-  { id:2, name:"Kavitha R.", role:"Housekeeping Pro", cat:"Cleaning", rating:4.8, jobs:245, price:300, emoji:"✨", bg:"linear-gradient(135deg,#f3e5f5,#e1bee7)", verified:true, exp:"4 yrs", loc:"Koramangala", about:"Kavitha is a meticulous housekeeper who ensures every corner of your home is clean and organized. She specialises in regular weekly cleanups and maintains consistent quality.", skills:["Regular Cleanup","Organizing","Dusting","Mopping"] },
-  { id:3, name:"Pushpa Rani", role:"Laundry & Cleaning", cat:"Cleaning", rating:4.7, jobs:198, price:280, emoji:"👕", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"6 yrs", loc:"JP Nagar", about:"Pushpa handles all laundry, ironing, and general cleaning tasks efficiently. She is known for her speed and gentle handling of delicate fabrics.", skills:["Laundry","Ironing","Dry Clean Drop","Regular Clean"] },
-  { id:4, name:"Meena Kumari", role:"Post-Party Cleaner", cat:"Cleaning", rating:4.9, jobs:156, price:500, emoji:"🎉", bg:"linear-gradient(135deg,#fff3e0,#ffe0b2)", verified:true, exp:"3 yrs", loc:"HSR Layout", about:"Meena specialises in post-event deep cleaning. She quickly and thoroughly cleans up after parties, events, or gatherings leaving your space guest-ready again.", skills:["Event Cleanup","Deep Scrub","Waste Removal","Fast Turnaround"] },
-  { id:5, name:"Latha S.", role:"Window & Floor Expert", cat:"Cleaning", rating:4.6, jobs:134, price:320, emoji:"🪟", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:false, exp:"2 yrs", loc:"Whitefield", about:"Latha excels at glass window cleaning and specialised floor polishing for marble, granite and tiles. She achieves a sparkling finish every time.", skills:["Window Cleaning","Floor Polish","Marble Care","Tiles"] },
-  { id:6, name:"Radha Bai", role:"General Housemaid", cat:"Cleaning", rating:4.5, jobs:89, price:250, emoji:"🏠", bg:"linear-gradient(135deg,#e0f7fa,#b2ebf2)", verified:true, exp:"1 yr", loc:"Marathahalli", about:"Radha is a dependable housemaid for daily chores including sweeping, mopping, washing vessels and general tidying up.", skills:["Daily Chores","Vessel Wash","Sweeping","Tidying"] },
-
-  // Cooking
-  { id:7, name:"Annapurna Devi", role:"Home Chef — South Indian", cat:"Cooking", rating:5.0, jobs:420, price:600, emoji:"👩‍🍳", bg:"linear-gradient(135deg,#fff9c4,#fff59d)", verified:true, exp:"10 yrs", loc:"Malleshwaram", about:"Annapurna is a celebrated home chef specialising in authentic South Indian cuisine. From sambar and rasam to elaborate thalis and festive meals, her food tastes just like home.", skills:["South Indian","Tiffin","Festive Meals","Thali"] },
-  { id:8, name:"Fatima Begum", role:"Mughlai & Biryani Chef", cat:"Cooking", rating:4.9, jobs:311, price:700, emoji:"🍛", bg:"linear-gradient(135deg,#fbe9e7,#ffccbc)", verified:true, exp:"8 yrs", loc:"Shivajinagar", about:"Fatima's dum biryani and Mughlai curries are legendary in her neighbourhood. She cooks for family occasions, tiffin services and regular meal preps.", skills:["Biryani","Mughlai","Kebabs","Tiffin"] },
-  { id:9, name:"Saraswathi P.", role:"Healthy & Diabetic Cooking", cat:"Cooking", rating:4.8, jobs:267, price:550, emoji:"🥗", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"6 yrs", loc:"Jayanagar", about:"Saraswathi specialises in nutritious cooking tailored for diabetic, low-sodium or weight-loss diets. She creates delicious yet healthy meals using fresh seasonal ingredients.", skills:["Diabetic Diet","Low Cal","Millets","Salads"] },
-  { id:10, name:"Gomathi Ammal", role:"Tamil Brahmin Cuisine", cat:"Cooking", rating:4.9, jobs:198, price:580, emoji:"🍲", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"12 yrs", loc:"Rajajinagar", about:"Gomathi is an expert in traditional Tamil Brahmin vegetarian cuisine — kootu, poriyal, avial, and the authentic Tamil marriage sadhya.", skills:["Tamil Brahmin","Vegetarian","Sadhya","Festival Food"] },
-  { id:11, name:"Mamta Gupta", role:"North Indian Home Cook", cat:"Cooking", rating:4.7, jobs:145, price:520, emoji:"🫓", bg:"linear-gradient(135deg,#f3e5f5,#e1bee7)", verified:false, exp:"5 yrs", loc:"RT Nagar", about:"Mamta brings the flavours of UP and Rajasthan — dal makhani, sabzis, rotis, and parathas fresh off the tawa every morning.", skills:["North Indian","Rotis","Dals","Desserts"] },
-
-  // Childcare
-  { id:12, name:"Lakshmi Nair", role:"Certified Nanny", cat:"Childcare", rating:5.0, jobs:378, price:800, emoji:"👶", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:true, exp:"7 yrs", loc:"Indiranagar", about:"Lakshmi holds a childcare certification and has experience with infants to pre-teens. She is trained in first aid and creates structured play-learning routines.", skills:["Infant Care","First Aid","Play Learning","Bedtime Routine"] },
-  { id:13, name:"Sumathy Pillai", role:"Baby Care Specialist", cat:"Childcare", rating:4.9, jobs:292, price:750, emoji:"🍼", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"9 yrs", loc:"Koramangala", about:"Sumathy has extensive experience caring for newborns and toddlers. She handles feeding, bathing, massaging, and maintains detailed care logs for parents.", skills:["Newborn","Massage","Feeding","Bathing"] },
-  { id:14, name:"Parvathi A.", role:"After-School Caretaker", cat:"Childcare", rating:4.8, jobs:211, price:600, emoji:"🎒", bg:"linear-gradient(135deg,#fff3e0,#ffe0b2)", verified:true, exp:"4 yrs", loc:"HSR Layout", about:"Parvathi takes care of school-going children after school hours — homework help, snacks, supervised play, and ensuring a safe, fun environment until parents return.", skills:["Homework Help","Snack Prep","Supervised Play","Safety"] },
-  { id:15, name:"Deepa Menon", role:"Special Needs Caretaker", cat:"Childcare", rating:4.9, jobs:168, price:900, emoji:"🌟", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"6 yrs", loc:"Jayanagar", about:"Deepa has specialised training in caring for children with autism, ADHD, and developmental needs. She uses structured ABA-inspired routines with warmth and patience.", skills:["Autism Support","ADHD","ABA Techniques","Structured Routine"] },
-  { id:16, name:"Revathi G.", role:"Toddler Play Guide", cat:"Childcare", rating:4.7, jobs:134, price:650, emoji:"🧸", bg:"linear-gradient(135deg,#f3e5f5,#e1bee7)", verified:false, exp:"3 yrs", loc:"Whitefield", about:"Revathi focuses on age-appropriate sensory play, Montessori activities, and art for toddlers aged 1–4. She makes learning fun and engaging.", skills:["Montessori","Sensory Play","Art & Craft","Music"] },
-
-  // Elderly Care
-  { id:17, name:"Kamala Bai", role:"Elder Companion & Helper", cat:"Elderly Care", rating:4.9, jobs:234, price:700, emoji:"🧓", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"8 yrs", loc:"Rajajinagar", about:"Kamala provides compassionate companionship and daily living assistance to senior citizens. She helps with medications, meals, gentle walks and doctor visits.", skills:["Companionship","Medication","Meal Help","Doctor Visits"] },
-  { id:18, name:"Vasantha R.", role:"Post-Surgery Care", cat:"Elderly Care", rating:4.8, jobs:187, price:850, emoji:"🏥", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:true, exp:"5 yrs", loc:"Manipal Hospital Area", about:"Vasantha is trained in post-operative care, wound dressing assistance, physiotherapy exercises, and monitoring vitals for recovering patients.", skills:["Post-Op Care","Wound Dressing","Physio Assist","Vital Monitoring"] },
-  { id:19, name:"Chandra Devi", role:"Dementia Caregiver", cat:"Elderly Care", rating:5.0, jobs:145, price:950, emoji:"💙", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"10 yrs", loc:"Sadashivanagar", about:"Chandra is one of Bangalore's most experienced dementia and Alzheimer's caregivers. She uses reality orientation, reminiscence therapy, and a calm, consistent routine.", skills:["Dementia","Alzheimers","Reality Orientation","Compassion"] },
-  { id:20, name:"Sarojini K.", role:"Yoga for Seniors", cat:"Elderly Care", rating:4.7, jobs:112, price:600, emoji:"🌿", bg:"linear-gradient(135deg,#fff9c4,#fff59d)", verified:true, exp:"4 yrs", loc:"Malleshwaram", about:"Sarojini teaches chair yoga and gentle stretching sessions tailored for senior citizens, improving mobility, balance, and mental well-being.", skills:["Chair Yoga","Breathing","Balance","Arthritis"] },
-
-  // Tutoring
-  { id:21, name:"Priya Menon", role:"Maths & Science Tutor", cat:"Tutoring", rating:4.9, jobs:345, price:500, emoji:"📐", bg:"linear-gradient(135deg,#e3f2fd,#bbdefb)", verified:true, exp:"6 yrs", loc:"Koramangala", about:"Priya holds an MSc in Mathematics and teaches CBSE/ICSE students from Class 6 to 12. Her students consistently score above 95% in board exams.", skills:["Maths","Physics","Chemistry","CBSE/ICSE"] },
-  { id:22, name:"Geetha Rao", role:"English & Hindi Tutor", cat:"Tutoring", rating:4.8, jobs:278, price:450, emoji:"📖", bg:"linear-gradient(135deg,#fff3e0,#ffe0b2)", verified:true, exp:"8 yrs", loc:"Jayanagar", about:"Geetha is a language specialist who teaches English grammar, essay writing, spoken English, and Hindi for students and working professionals.", skills:["English Grammar","Essay Writing","Spoken English","Hindi"] },
-  { id:23, name:"Nandini Sharma", role:"IIT-JEE / NEET Coaching", cat:"Tutoring", rating:5.0, jobs:201, price:800, emoji:"🔬", bg:"linear-gradient(135deg,#f3e5f5,#e1bee7)", verified:true, exp:"5 yrs", loc:"Indiranagar", about:"Nandini is an IIT Bombay alumna coaching students for JEE Main, JEE Advanced and NEET. Her mentorship includes concept building, problem-solving strategy and mock tests.", skills:["JEE Main","JEE Advanced","NEET","Problem Solving"] },
-  { id:24, name:"Usha Krishnan", role:"Primary School Tutor", cat:"Tutoring", rating:4.7, jobs:189, price:400, emoji:"🎨", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:false, exp:"4 yrs", loc:"RT Nagar", about:"Usha works with young learners aged 5–10 using fun, activity-based teaching methods. She builds strong reading, writing and numeracy foundations.", skills:["Primary Maths","Reading","Writing","Activity Learning"] },
-
-  // Beauty
-  { id:25, name:"Reshma S.", role:"Bridal Makeup Artist", cat:"Beauty", rating:4.9, jobs:267, price:2500, emoji:"💄", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:true, exp:"7 yrs", loc:"MG Road", about:"Reshma is a celebrity bridal makeup artist trained in Mumbai. She specialises in HD airbrush makeup, traditional Kannadiga bridal looks, and party makeup.", skills:["Bridal Makeup","Airbrush","Party Look","Traditional"] },
-  { id:26, name:"Shalini V.", role:"Hair Stylist & Spa", cat:"Beauty", rating:4.8, jobs:198, price:800, emoji:"💇", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"5 yrs", loc:"Koramangala", about:"Shalini does home visits for haircuts, colouring, keratin treatment, head spa, and blow-dry. She uses only salon-grade, ammonia-free products.", skills:["Haircut","Colouring","Keratin","Head Spa"] },
-  { id:27, name:"Divya R.", role:"Waxing & Threading Expert", cat:"Beauty", rating:4.7, jobs:156, price:400, emoji:"✨", bg:"linear-gradient(135deg,#fff9c4,#fff59d)", verified:true, exp:"3 yrs", loc:"HSR Layout", about:"Divya provides home waxing, threading, facials and manicure-pedicure services with hygienic single-use supplies every time.", skills:["Waxing","Threading","Facial","Manicure"] },
-
-  // Yoga
-  { id:28, name:"Ananya Krishnan", role:"Yoga & Pranayama", cat:"Yoga", rating:5.0, jobs:312, price:600, emoji:"🧘", bg:"linear-gradient(135deg,#e8f5e9,#c8e6c9)", verified:true, exp:"8 yrs", loc:"Sadashivanagar", about:"Ananya is a certified Hatha and Vinyasa yoga instructor. She offers personalised morning sessions focusing on asanas, pranayama, and meditation for stress relief.", skills:["Hatha Yoga","Pranayama","Meditation","Stress Relief"] },
-  { id:29, name:"Bhavana S.", role:"Pre/Post Natal Yoga", cat:"Yoga", rating:4.9, jobs:201, price:700, emoji:"🌺", bg:"linear-gradient(135deg,#fce4ec,#f8bbd0)", verified:true, exp:"6 yrs", loc:"Jayanagar", about:"Bhavana specialises in yoga for pregnant women and new mothers. Her sessions improve flexibility, reduce back pain and prepare the body for childbirth.", skills:["Prenatal Yoga","Postnatal","Pelvic Floor","Breathing"] },
-  { id:30, name:"Meghna T.", role:"Zumba & Fitness Coach", cat:"Yoga", rating:4.8, jobs:178, price:550, emoji:"💃", bg:"linear-gradient(135deg,#fff3e0,#ffe0b2)", verified:true, exp:"4 yrs", loc:"Whitefield", about:"Meghna is a certified Zumba instructor who brings high-energy, fun dance-fitness sessions to your home. Suitable for all fitness levels.", skills:["Zumba","Dance Fitness","HIIT","Flexibility"] },
-];
-
-const CATEGORIES = [
-  { name:"Cleaning", emoji:"🧹", count:6 },
-  { name:"Cooking", emoji:"👩‍🍳", count:5 },
-  { name:"Childcare", emoji:"👶", count:5 },
-  { name:"Elderly Care", emoji:"🧓", count:4 },
-  { name:"Tutoring", emoji:"📚", count:4 },
-  { name:"Beauty", emoji:"💅", count:3 },
-  { name:"Yoga", emoji:"🧘", count:3 },
-];
+// ===================== DATA & STATE =====================
+// Services and category discovery data are fetched dynamically
+// from Supabase via js/services.js.
 
 const TRANSLATIONS = {
   en: { hero:"Find Your Perfect Home Helper Today", sub:"Connect with verified, background-checked helpers for cooking, cleaning, childcare, tutoring and more — right in your neighbourhood.", search:"Search providers...", browse:"Browse Helpers", all:"All Services" },
@@ -1111,17 +1195,22 @@ const searchCategories = ['All','Cleaning','Cooking','Childcare','Elderly Care',
 
 // ===================== INIT =====================
 document.addEventListener('DOMContentLoaded', () => {
-  renderFeaturedGrid();
-  renderCatGrid();
-  renderNewGrid();
-  renderBrowseGrid();
-  renderBrowseFilters();
   initChat();
   updateCartBadge();
+  initAuth();
+  if (typeof fetchServices === 'function') {
+    fetchServices();
+  }
+  if (typeof fetchProviderRatings === 'function') {
+    fetchProviderRatings();
+  }
 });
 
 // ===================== NAVIGATION =====================
 function navigate(page) {
+  // Auth guard check
+  if (typeof authGuard === 'function' && !authGuard(page)) return;
+
   prevPage = currentPage;
   currentPage = page;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -1129,7 +1218,7 @@ function navigate(page) {
   // Sidebar active
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => {
-    if(n.textContent.toLowerCase().includes(page)) n.classList.add('active');
+    if(n.textContent.trim().toLowerCase().includes(page)) n.classList.add('active');
   });
   // Bottom nav active
   document.querySelectorAll('.bottom-nav-item').forEach(b => b.classList.remove('active'));
@@ -1140,169 +1229,28 @@ function navigate(page) {
   window.scrollTo(0, 0);
   // Refresh cart & profile
   if(page === 'cart') renderCart();
-  if(page === 'profile') updateProfileCart();
+  if(page === 'profile') {
+    if (typeof renderProfilePage === 'function') renderProfilePage();
+    updateProfileCart();
+  }
   if(page === 'checkout') renderCheckout();
+  if(page === 'bookings') {
+    if (typeof fetchBookings === 'function') fetchBookings();
+  }
+  // Render auth pages
+  if(page === 'login') {
+    document.getElementById('page-login').innerHTML = typeof renderLoginPage === 'function' ? renderLoginPage() : '';
+  }
+  if(page === 'signup') {
+    document.getElementById('page-signup').innerHTML = typeof renderSignupPage === 'function' ? renderSignupPage() : '';
+  }
 }
 
 function goBack() { navigate(prevPage === 'detail' ? 'browse' : prevPage); }
 
-// ===================== RENDER GRIDS =====================
-function renderFeaturedGrid() {
-  const top = PROVIDERS.filter(p => p.rating >= 4.9).slice(0,8);
-  document.getElementById('featuredGrid').innerHTML = top.map(providerCard).join('');
-}
-function renderNewGrid() {
-  const newest = PROVIDERS.slice(-6);
-  document.getElementById('newGrid').innerHTML = newest.map(providerCard).join('');
-}
-function renderCatGrid() {
-  document.getElementById('catGrid').innerHTML = CATEGORIES.map(c => `
-    <div class="cat-card" onclick="filterByCategory('${c.name}',null)" style="background:linear-gradient(135deg,#fff8f5,#fff0f5);">
-      <div class="cat-card-icon">${c.emoji}</div>
-      <div class="cat-card-name">${c.name}</div>
-      <div class="cat-card-count">${c.count} providers</div>
-    </div>
-  `).join('');
-}
-function renderBrowseFilters() {
-  const bar = document.getElementById('browseFilterBar');
-  const all = ['All', ...CATEGORIES.map(c=>c.name)];
-  bar.innerHTML = all.map(c => `
-    <button class="filter-chip ${currentCategory===c?'active':''}" onclick="filterByCategory('${c}',null)">
-      ${c==='All'?'✨':CATEGORIES.find(x=>x.name===c)?.emoji||''} ${c}
-    </button>
-  `).join('');
-}
-function renderBrowseGrid() {
-  let filtered = PROVIDERS;
-  if(currentCategory !== 'All') filtered = filtered.filter(p => p.cat === currentCategory);
-  if(searchQuery) {
-    const q = searchQuery.toLowerCase();
-    filtered = filtered.filter(p =>
-      p.name.toLowerCase().includes(q) ||
-      p.role.toLowerCase().includes(q) ||
-      p.cat.toLowerCase().includes(q) ||
-      p.skills.some(s => s.toLowerCase().includes(q))
-    );
-  }
-  document.getElementById('browseGrid').innerHTML = filtered.map(providerCard).join('');
-  const noR = document.getElementById('noResults');
-  noR.style.display = filtered.length ? 'none' : 'flex';
-  document.getElementById('browseCount').textContent = `Showing ${filtered.length} provider${filtered.length!==1?'s':''}`;
-  const t = TRANSLATIONS[currentLang];
-  document.getElementById('browseTitle').textContent = currentCategory === 'All' ? t.all : currentCategory;
-}
-
-function providerCard(p) {
-  return `
-    <div class="provider-card" onclick="openDetail(${p.id})">
-      <div class="card-avatar-wrap" style="background:${p.bg}">
-        <div class="card-avatar" style="animation-delay:${Math.random()*2}s">${p.emoji}</div>
-        ${p.verified ? '<div class="verified-badge">✅ Verified</div>' : ''}
-      </div>
-      <div class="card-body">
-        <div class="card-name">${p.name}</div>
-        <div class="card-role">${p.role} · ${p.loc}</div>
-        <div class="card-meta">
-          <span class="card-rating">⭐ ${p.rating}</span>
-          <span style="color:var(--text-muted);font-size:11px;">${p.jobs} jobs</span>
-          <span class="card-price">₹${p.price}/hr</span>
-        </div>
-        <div class="card-tags">${p.skills.slice(0,2).map(s=>`<span class="card-tag">${s}</span>`).join('')}</div>
-        <button class="card-btn" onclick="event.stopPropagation();addToCart(${p.id})">🛒 Book Now</button>
-      </div>
-    </div>
-  `;
-}
-
-// ===================== DETAIL =====================
-function openDetail(id) {
-  const p = PROVIDERS.find(x => x.id === id);
-  if(!p) return;
-  prevPage = currentPage;
-  // Hero
-  document.getElementById('detailHero').style.background = p.bg;
-  document.getElementById('detailHero').innerHTML = `<div class="detail-avatar">${p.emoji}</div>${p.verified?'<div style="position:absolute;top:14px;right:14px;background:#fff;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;color:#00897b;box-shadow:0 2px 8px rgba(0,0,0,0.12);">✅ Verified</div>':''}`;
-  // Info
-  document.getElementById('detailInfo').innerHTML = `
-    <h2>${p.name}</h2>
-    <div class="d-role">${p.role} · 📍 ${p.loc}</div>
-    <div class="detail-stats">
-      <div class="d-stat"><div class="d-stat-num">⭐ ${p.rating}</div><div class="d-stat-lbl">Rating</div></div>
-      <div class="d-stat"><div class="d-stat-num">${p.jobs}</div><div class="d-stat-lbl">Jobs Done</div></div>
-      <div class="d-stat"><div class="d-stat-num">${p.exp}</div><div class="d-stat-lbl">Experience</div></div>
-      <div class="d-stat"><div class="d-stat-num">₹${p.price}</div><div class="d-stat-lbl">Per Hour</div></div>
-    </div>
-    <p class="detail-about">${p.about}</p>
-    <div class="detail-skills">${p.skills.map(s=>`<span class="detail-skill">${s}</span>`).join('')}</div>
-  `;
-  // Booking card
-  document.getElementById('bookingCard').innerHTML = `
-    <h3>${p.name}</h3>
-    <div class="booking-price">₹${p.price} <span>/ hour</span></div>
-    <div class="form-group">
-      <label class="form-label">📅 Date</label>
-      <input type="date" class="form-input" id="bookDate" min="${new Date().toISOString().split('T')[0]}">
-    </div>
-    <div class="form-group">
-      <label class="form-label">⏰ Time Slot</label>
-      <select class="form-input">
-        <option>8:00 AM – 10:00 AM</option>
-        <option>10:00 AM – 12:00 PM</option>
-        <option>2:00 PM – 4:00 PM</option>
-        <option>4:00 PM – 6:00 PM</option>
-        <option>6:00 PM – 8:00 PM</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label class="form-label">📝 Special Instructions</label>
-      <textarea class="form-input" style="resize:vertical;min-height:70px;" placeholder="Any specific requirements..."></textarea>
-    </div>
-    <button class="book-btn" onclick="addToCart(${p.id});navigate('cart')">⚡ Book Now</button>
-    <button class="add-cart-btn" onclick="addToCart(${p.id})">🛒 Add to Cart</button>
-  `;
-  // Reviews
-  const reviews = [
-    { name:"Preethi M.", avatar:"👩", rating:5, text:"Excellent service! ${p.name} was very professional and the work was done perfectly. Highly recommend!" },
-    { name:"Ravi Kumar", avatar:"👨", rating:5, text:"Very satisfied with the quality. Punctual, thorough and polite. Will definitely book again." },
-    { name:"Anita S.", avatar:"🧕", rating:4, text:"Good work overall. A few small areas were missed but the general quality was great." },
-  ];
-  document.getElementById('detailReviews').innerHTML = `
-    <h3 class="section-title" style="font-size:18px;margin-bottom:14px;">💬 Reviews</h3>
-    ${reviews.map(r => `
-      <div class="review-card">
-        <div class="review-header">
-          <div class="review-avatar">${r.avatar}</div>
-          <div>
-            <div class="review-name">${r.name}</div>
-            <div class="review-stars">${'⭐'.repeat(r.rating)}</div>
-          </div>
-        </div>
-        <div class="review-text">${r.text.replace('${p.name}', p.name)}</div>
-      </div>
-    `).join('')}
-  `;
-  navigate('detail');
-}
-
-// ===================== CART =====================
-function addToCart(id) {
-  const p = PROVIDERS.find(x => x.id === id);
-  if(!p) return;
-  if(cart.find(c => c.id === id)) {
-    showToast('ℹ️', `${p.name} already in cart!`);
-    return;
-  }
-  cart.push({...p});
-  updateCartBadge();
-  showToast('✅', `${p.name} added to cart!`);
-}
-
-function removeFromCart(id) {
-  cart = cart.filter(c => c.id !== id);
-  updateCartBadge();
-  renderCart();
-  showToast('🗑️', 'Removed from cart');
+function updateProfileCart() {
+  const el = document.getElementById('cartCount2');
+  if(el) el.textContent = `${cart.length} ${cart.length===1?'Item':'Items'}`;
 }
 
 function updateCartBadge() {
@@ -1312,148 +1260,281 @@ function updateCartBadge() {
   });
 }
 
-function renderCart() {
-  const el = document.getElementById('cartContent');
-  if(cart.length === 0) {
-    el.innerHTML = `
-      <div class="empty-cart">
-        <div class="empty-icon">🛒</div>
-        <p>Your cart is empty.<br>Browse providers to add services.</p>
-        <button class="btn-primary" onclick="navigate('browse')" style="margin:0 auto;display:flex;">🔍 Browse Providers</button>
+// ===================== CHECKOUT (Feature 2 & 3 Real Flow) =====================
+let checkoutResult = null; // Stores results after booking creation
+
+function renderCheckout() {
+  const container = document.getElementById('checkoutContent');
+  if(!container) return;
+
+  // 1. Auth & role check
+  if (!currentUser) {
+    container.innerHTML = `
+      <div style="text-align:center;padding:50px 20px;">
+        <div style="font-size:60px;margin-bottom:12px;">🔒</div>
+        <h3>Sign In Required</h3>
+        <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px;">Please sign in to proceed with checkout.</p>
+        <button class="btn-primary" onclick="navigate('login')" style="margin:0 auto;display:inline-flex;">🔑 Sign In</button>
       </div>
     `;
     return;
   }
-  const total = cart.reduce((s,p) => s+p.price, 0);
-  el.innerHTML = `
-    <div class="cart-layout">
-      <div>
-        ${cart.map(p => `
-          <div class="cart-item">
-            <div class="cart-item-avatar" style="background:${p.bg}">${p.emoji}</div>
-            <div>
-              <div class="cart-item-name">${p.name}</div>
-              <div class="cart-item-role">${p.role}</div>
-              <div class="cart-item-price">₹${p.price}/hr</div>
-            </div>
-            <button class="cart-remove" onclick="removeFromCart(${p.id})">🗑️</button>
-          </div>
-        `).join('')}
-      </div>
-      <div>
-        <div class="cart-summary">
-          <h3>Order Summary</h3>
-          <div class="summary-row"><span>Services (${cart.length})</span><span>₹${total}</span></div>
-          <div class="summary-row"><span>Platform Fee</span><span>₹${Math.round(total*0.05)}</span></div>
-          <div class="summary-row"><span>GST (18%)</span><span>₹${Math.round(total*0.18)}</span></div>
-          <div class="summary-row total"><span>Total</span><span>₹${Math.round(total*1.23)}</span></div>
-          <button class="checkout-btn" onclick="navigate('checkout')">Proceed to Checkout →</button>
-        </div>
-      </div>
-    </div>
-  `;
-}
 
-function updateProfileCart() {
-  const el = document.getElementById('cartCount2');
-  if(el) el.textContent = `${cart.length} ${cart.length===1?'Item':'Items'}`;
-}
+  const userRole = currentProfile?.role || 'customer';
+  if (userRole === 'provider') {
+    container.innerHTML = `
+      <div style="text-align:center;padding:50px 20px;">
+        <div style="font-size:60px;margin-bottom:12px;">⚠️</div>
+        <h3>Provider Account Detected</h3>
+        <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px;">Service providers cannot book services or checkout cart items. Please use a customer account.</p>
+        <button class="btn-primary" onclick="navigate('browse')" style="margin:0 auto;display:inline-flex;">🔍 Browse Services</button>
+      </div>
+    `;
+    return;
+  }
 
-// ===================== CHECKOUT =====================
-function renderCheckout() {
-  // Reset to step 1 on fresh checkout
+  if (checkoutStep !== 3 && cart.length === 0) {
+    container.innerHTML = `
+      <div class="empty-cart" style="text-align:center;padding:50px 20px;">
+        <div class="empty-icon" style="font-size:50px;margin-bottom:12px;">🛒</div>
+        <h3>Your Cart is Empty</h3>
+        <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px;">Add items to your cart before proceeding to checkout.</p>
+        <button class="btn-primary" onclick="navigate('browse')" style="margin:0 auto;display:inline-flex;">🔍 Browse Services</button>
+      </div>
+    `;
+    return;
+  }
+
+  // Reset step if invalid
   if(checkoutStep < 1 || checkoutStep > 3) checkoutStep = 1;
   updateStepUI();
+
   const total = cart.reduce((s,p) => s+p.price, 0);
   const grandTotal = Math.round(total * 1.23);
+  const defAddr = (typeof currentProfile !== 'undefined' && currentProfile?.address) ? currentProfile.address : '';
+  const safeDefAddr = typeof escapeHTML === 'function' ? escapeHTML(defAddr) : defAddr;
+  const todayStr = new Date().toISOString().split('T')[0];
 
   if(checkoutStep === 1) {
-    document.getElementById('checkoutContent').innerHTML = `
+    container.innerHTML = `
       <div class="payment-form">
-        <h3>📋 Your Details</h3>
-        <div class="form-group">
-          <label class="form-label">Full Name</label>
-          <input class="form-input" value="Asha Sharma" id="ck_name">
+        <h3>📋 Schedule & Service Details (${cart.length} item${cart.length !== 1 ? 's' : ''})</h3>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">Specify the appointment date, preferred time window, and location for each service.</p>
+        
+        <div style="display:flex;flex-direction:column;gap:18px;margin-bottom:20px;">
+          ${cart.map((item, idx) => {
+            const sName = typeof escapeHTML === 'function' ? escapeHTML(item.service_name || item.name || '') : (item.service_name || item.name || '');
+            const sProv = typeof escapeHTML === 'function' ? escapeHTML(item.provider_name || '') : (item.provider_name || '');
+            const sLoc = typeof escapeHTML === 'function' ? escapeHTML(item.location || '') : (item.location || '');
+            const itemDate = item.bookingDate || todayStr;
+            const itemTime = item.bookingTime || '10:00 AM – 12:00 PM';
+            const itemAddr = item.address || safeDefAddr;
+
+            return `
+              <div style="border:1.5px solid var(--border);border-radius:16px;padding:18px;background:var(--bg);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                  <div>
+                    <span style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;">Item #${idx + 1}</span>
+                    <h4 style="font-family:'Playfair Display',serif;font-size:17px;font-weight:700;margin:2px 0 0;">${sName}</h4>
+                    <div style="font-size:12px;color:var(--text-muted);">${sProv ? 'By ' + sProv + ' · ' : ''}${sLoc}</div>
+                  </div>
+                  <div style="font-size:16px;font-weight:800;color:var(--primary);">₹${Number(item.price) || 0}</div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">📅 Service Date *</label>
+                    <input type="date" class="form-input ck-item-date" data-id="${item.id}" min="${todayStr}" value="${itemDate}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">⏰ Preferred Time *</label>
+                    <select class="form-input ck-item-time" data-id="${item.id}" required>
+                      <option value="8:00 AM – 10:00 AM" ${itemTime === '8:00 AM – 10:00 AM' ? 'selected' : ''}>8:00 AM – 10:00 AM</option>
+                      <option value="10:00 AM – 12:00 PM" ${itemTime === '10:00 AM – 12:00 PM' ? 'selected' : ''}>10:00 AM – 12:00 PM</option>
+                      <option value="2:00 PM – 4:00 PM" ${itemTime === '2:00 PM – 4:00 PM' ? 'selected' : ''}>2:00 PM – 4:00 PM</option>
+                      <option value="4:00 PM – 6:00 PM" ${itemTime === '4:00 PM – 6:00 PM' ? 'selected' : ''}>4:00 PM – 6:00 PM</option>
+                      <option value="6:00 PM – 8:00 PM" ${itemTime === '6:00 PM – 8:00 PM' ? 'selected' : ''}>6:00 PM – 8:00 PM</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:0;">
+                  <label class="form-label">📍 Service Address *</label>
+                  <input type="text" class="form-input ck-item-addr" data-id="${item.id}" placeholder="Enter specific service address" value="${itemAddr}" required>
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Phone</label>
-            <input class="form-input" value="+91 98765 43210" id="ck_phone">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Email</label>
-            <input class="form-input" value="asha@example.com" id="ck_email">
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Service Address</label>
-          <input class="form-input" value="12, 3rd Main, Indiranagar, Bengaluru - 560038" id="ck_addr">
-        </div>
-        <button class="pay-btn" onclick="checkoutNext()">Continue to Payment →</button>
+
+        <button class="pay-btn" onclick="saveCartScheduleAndContinue()">Continue to Payment Method →</button>
       </div>
     `;
   } else if(checkoutStep === 2) {
-    document.getElementById('checkoutContent').innerHTML = `
+    container.innerHTML = `
       <div class="payment-form">
-        <h3>💳 Payment Method</h3>
-        <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px;">Total payable: <strong style="color:var(--primary);font-size:18px;">₹${grandTotal}</strong></p>
-        <div class="payment-method-grid">
-          <button class="payment-method-btn active" id="pm-upi" onclick="selectPayment('upi')">
-            📱<span>UPI</span>
-          </button>
-          <button class="payment-method-btn" id="pm-card" onclick="selectPayment('card')">
-            💳<span>Card</span>
-          </button>
-          <button class="payment-method-btn" id="pm-netbanking" onclick="selectPayment('netbanking')">
-            🏦<span>Net Banking</span>
-          </button>
-          <button class="payment-method-btn" id="pm-cod" onclick="selectPayment('cod')">
-            💵<span>Cash</span>
-          </button>
+        <h3>💳 Choose Payment Option</h3>
+        <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px;">Total payable: <strong style="color:var(--primary);font-size:20px;">₹${grandTotal}</strong> (${cart.length} service${cart.length !== 1 ? 's' : ''})</p>
+        
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:24px;">
+          <label style="border:1.5px solid var(--border);border-radius:14px;padding:16px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;background:#fff;transition:all var(--transition);">
+            <input type="radio" name="ck_payment_method" value="pay_now" ${selectedPaymentMethod === 'pay_now' ? 'checked' : ''} onchange="selectedPaymentMethod='pay_now'" style="margin-top:3px;accent-color:var(--primary);">
+            <div>
+              <div style="font-weight:700;font-size:15px;color:var(--text);">⚡ Pay Now (Simulated Demo Online Payment)</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">Simulate instant online payment (UPI/Card). Bookings are marked <strong>Paid</strong> immediately.</div>
+            </div>
+          </label>
+
+          <label style="border:1.5px solid var(--border);border-radius:14px;padding:16px;display:flex;align-items:flex-start;gap:12px;cursor:pointer;background:#fff;transition:all var(--transition);">
+            <input type="radio" name="ck_payment_method" value="pay_after_service" ${selectedPaymentMethod === 'pay_after_service' ? 'checked' : ''} onchange="selectedPaymentMethod='pay_after_service'" style="margin-top:3px;accent-color:var(--primary);">
+            <div>
+              <div style="font-weight:700;font-size:15px;color:var(--text);">💵 Pay After Service</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">Pay directly to the helpers after service completion. Bookings are marked <strong>Unpaid</strong>.</div>
+            </div>
+          </label>
         </div>
-        <div id="paymentInputs"></div>
-        <button class="pay-btn" onclick="checkoutNext()">Pay ₹${grandTotal} →</button>
+
+        <div style="display:flex;gap:10px;">
+          <button class="book-btn" id="cartSubmitBtn" onclick="processCartCheckout()" style="flex:1;">
+            Confirm & Place ${cart.length} Booking${cart.length !== 1 ? 's' : ''} →
+          </button>
+          <button onclick="checkoutStep=1;renderCheckout()" style="background:none;border:1.5px solid var(--border);border-radius:12px;padding:12px 18px;color:var(--text-muted);font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;">Back</button>
+        </div>
       </div>
     `;
-    renderPaymentInputs();
   } else if(checkoutStep === 3) {
-    document.getElementById('checkoutContent').innerHTML = `
+    const res = checkoutResult || { successfulCount: 0, failedCount: 0, createdIds: [] };
+    container.innerHTML = `
       <div class="success-screen">
         <div class="success-icon">🎉</div>
-        <h2>Booking Confirmed!</h2>
-        <p>Your booking has been confirmed. You'll receive a confirmation SMS and WhatsApp message shortly.</p>
-        <p style="margin-top:12px;font-weight:600;color:var(--primary);">Booking ID: SKH-${Math.floor(Math.random()*90000+10000)}</p>
-        <button class="btn-primary" style="margin-top:28px;" onclick="cart=[];updateCartBadge();navigate('home')">🏠 Back to Home</button>
+        <h2>Booking Order Processed!</h2>
+        <p style="font-size:15px;color:var(--text);margin-top:8px;">
+          Successfully created <strong>${res.successfulCount}</strong> service booking${res.successfulCount !== 1 ? 's' : ''} in your database.
+        </p>
+        ${res.failedCount > 0 ? `
+          <p style="color:#c62828;font-size:13px;margin-top:6px;">⚠️ ${res.failedCount} service(s) could not be booked (they may be deactivated or unavailable) and remain in your cart.</p>
+        ` : ''}
+        <p style="margin-top:14px;font-size:13px;color:var(--text-muted);">
+          Each helper has received your booking request and will confirm their arrival.
+        </p>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap;">
+          <button class="btn-primary" onclick="navigate('bookings')">📋 View My Bookings</button>
+          <button class="btn-primary" style="background:var(--bg);color:var(--text);border:1.5px solid var(--border);box-shadow:none;" onclick="navigate('home')">🏠 Back to Home</button>
+        </div>
       </div>
     `;
   }
 }
 
-function renderPaymentInputs() {
-  const el = document.getElementById('paymentInputs');
-  if(!el) return;
-  if(selectedPaymentMethod === 'upi') {
-    el.innerHTML = `<div class="form-group"><label class="form-label">UPI ID</label><input class="form-input" placeholder="yourname@paytm or @gpay or @upi"></div>`;
-  } else if(selectedPaymentMethod === 'card') {
-    el.innerHTML = `
-      <div class="form-group"><label class="form-label">Card Number</label><input class="form-input" placeholder="1234 5678 9012 3456"></div>
-      <div class="form-row">
-        <div class="form-group"><label class="form-label">Expiry</label><input class="form-input" placeholder="MM/YY"></div>
-        <div class="form-group"><label class="form-label">CVV</label><input class="form-input" placeholder="123" type="password"></div>
-      </div>
-    `;
-  } else if(selectedPaymentMethod === 'netbanking') {
-    el.innerHTML = `<div class="form-group"><label class="form-label">Select Bank</label><select class="form-input"><option>SBI</option><option>HDFC</option><option>ICICI</option><option>Axis Bank</option><option>Kotak</option><option>Other</option></select></div>`;
-  } else {
-    el.innerHTML = `<p style="padding:16px;background:var(--bg);border-radius:12px;font-size:14px;color:var(--text-muted);">💵 Pay cash to the provider after the service is completed.</p>`;
+function saveCartScheduleAndContinue() {
+  const todayStr = new Date().toISOString().split('T')[0];
+  let hasError = false;
+
+  cart.forEach(item => {
+    const dateEl = document.querySelector(`.ck-item-date[data-id="${item.id}"]`);
+    const timeEl = document.querySelector(`.ck-item-time[data-id="${item.id}"]`);
+    const addrEl = document.querySelector(`.ck-item-addr[data-id="${item.id}"]`);
+
+    const dateVal = dateEl ? dateEl.value.trim() : '';
+    const timeVal = timeEl ? timeEl.value.trim() : '';
+    const addrVal = addrEl ? addrEl.value.trim() : '';
+
+    if (!dateVal || dateVal < todayStr) {
+      showToast('⚠️', `Please select a valid date for "${item.service_name || item.name}".`);
+      if (dateEl?.focus) dateEl.focus();
+      hasError = true;
+      return;
+    }
+    if (!timeVal) {
+      showToast('⚠️', `Please select a time slot for "${item.service_name || item.name}".`);
+      if (timeEl?.focus) timeEl.focus();
+      hasError = true;
+      return;
+    }
+    if (!addrVal) {
+      showToast('⚠️', `Please enter a service address for "${item.service_name || item.name}".`);
+      if (addrEl?.focus) addrEl.focus();
+      hasError = true;
+      return;
+    }
+
+    item.bookingDate = dateVal;
+    item.bookingTime = timeVal;
+    item.address = addrVal;
+  });
+
+  if (hasError) return;
+
+  if (selectedPaymentMethod !== 'pay_now' && selectedPaymentMethod !== 'pay_after_service') {
+    selectedPaymentMethod = 'pay_now';
   }
+
+  checkoutStep = 2;
+  renderCheckout();
 }
 
-function selectPayment(method) {
-  selectedPaymentMethod = method;
-  document.querySelectorAll('.payment-method-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('pm-'+method)?.classList.add('active');
-  renderPaymentInputs();
+async function processCartCheckout() {
+  if (cart.length === 0) {
+    showToast('⚠️', 'Cart is empty.');
+    navigate('cart');
+    return;
+  }
+
+  const paymentMethod = selectedPaymentMethod || 'pay_now';
+  const total = cart.reduce((s, p) => s + p.price, 0);
+  const grandTotal = Math.round(total * 1.23);
+
+  let paymentStatus = 'unpaid';
+  if (paymentMethod === 'pay_now') {
+    const paid = await promptDemoPayment(grandTotal, `Cart Order (${cart.length} services)`);
+    if (!paid) {
+      showToast('ℹ️', 'Demo payment was cancelled.');
+      return;
+    }
+    paymentStatus = 'paid';
+  }
+
+  const submitBtn = document.getElementById('cartSubmitBtn');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Creating Bookings in Database…';
+  }
+
+  const successfulIds = [];
+  const createdBookings = [];
+  let failedCount = 0;
+
+  for (const item of cart) {
+    try {
+      const created = await insertBookingRecord({
+        serviceId: item.id,
+        bookingDate: item.bookingDate || new Date().toISOString().split('T')[0],
+        bookingTime: item.bookingTime || '10:00 AM – 12:00 PM',
+        address: item.address || 'Service Location',
+        paymentMethod: paymentMethod,
+        paymentStatus: paymentStatus
+      });
+      successfulIds.push(item.id);
+      createdBookings.push(created);
+    } catch (err) {
+      console.error(`Failed to book service ${item.id}:`, err);
+      failedCount++;
+    }
+  }
+
+  // Remove only successfully booked items from cart
+  cart = cart.filter(c => !successfulIds.includes(c.id));
+  updateCartBadge();
+
+  checkoutResult = {
+    successfulCount: successfulIds.length,
+    failedCount: failedCount,
+    createdIds: createdBookings.map(b => b.id)
+  };
+
+  checkoutStep = 3;
+  renderCheckout();
+  showToast('🎉', `${successfulIds.length} booking${successfulIds.length !== 1 ? 's' : ''} created!`);
 }
 
 function updateStepUI() {
@@ -1464,47 +1545,6 @@ function updateStepUI() {
     if(i < checkoutStep) s.classList.add('done');
     else if(i === checkoutStep) s.classList.add('active');
   }
-}
-
-function checkoutNext() {
-  if(cart.length === 0 && checkoutStep < 3) { navigate('cart'); return; }
-  checkoutStep++;
-  if(checkoutStep > 3) checkoutStep = 3;
-  renderCheckout();
-}
-
-// ===================== SEARCH =====================
-function handleSearch(val) {
-  searchQuery = val;
-  // Sync both inputs
-  const s1 = document.getElementById('sidebarSearch');
-  const s2 = document.getElementById('mobileSearch');
-  if(s1 && s1.value !== val) s1.value = val;
-  if(s2 && s2.value !== val) s2.value = val;
-  if(val.length > 0) navigate('browse');
-  renderBrowseGrid();
-}
-
-function cycleSearchCategory() {
-  searchCategoryIndex = (searchCategoryIndex + 1) % searchCategories.length;
-  const cat = searchCategories[searchCategoryIndex];
-  document.getElementById('searchCatBtn').textContent = cat === 'All' ? 'All' : cat.split(' ')[0];
-  filterByCategory(cat, null);
-}
-
-function filterByCategory(cat, el) {
-  currentCategory = cat;
-  // Sidebar chips
-  document.querySelectorAll('.category-chip').forEach(c => c.classList.remove('active'));
-  if(el) el.classList.add('active');
-  else {
-    document.querySelectorAll('.category-chip').forEach(c => {
-      if(c.dataset.cat === cat) c.classList.add('active');
-    });
-  }
-  renderBrowseFilters();
-  renderBrowseGrid();
-  if(currentPage !== 'browse') navigate('browse');
 }
 
 // ===================== LANGUAGE =====================
@@ -1592,13 +1632,24 @@ function sendChat() {
   input.value = '';
 }
 
+function escapeHTML(str) {
+  return String(str).replace(/[&<>'"]/g, tag => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    "'": '&#39;',
+    '"': '&quot;'
+  }[tag] || tag));
+}
+
 function sendChatMsg(msg) {
   const msgs = document.getElementById('chatMessages');
+  const safeMsg = escapeHTML(msg);
   // User message
   msgs.innerHTML += `
     <div class="chat-msg user">
       <div class="msg-avatar" style="background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;">👩</div>
-      <div class="msg-bubble">${msg}</div>
+      <div class="msg-bubble">${safeMsg}</div>
     </div>
   `;
   msgs.scrollTop = msgs.scrollHeight;
@@ -1621,5 +1672,10 @@ function sendChatMsg(msg) {
   document.getElementById('chatInput').value = '';
 }
 </script>
+<script src="js/supabase-config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/services.js"></script>
+<script src="js/bookings.js"></script>
+<script src="js/reviews.js"></script>
 </body>
 </html>

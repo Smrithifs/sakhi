@@ -1,0 +1,489 @@
+// =============================================================
+// Sakhi — Authentication Module
+// =============================================================
+// Depends on: js/supabase-config.js (must be loaded first)
+// =============================================================
+
+// ───────── State ─────────
+let currentUser  = null;   // Supabase user object
+let currentProfile = null; // profiles row
+
+// ───────── Bootstrap (call from DOMContentLoaded) ─────────
+async function initAuth() {
+  // 1. Restore existing session
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    await fetchProfile();
+  }
+  updateAuthUI();
+
+  // 2. Listen for auth state changes (login / logout / token refresh)
+  supabase.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+      currentUser = session.user;
+      await fetchProfile();
+      updateAuthUI();
+      // If user is on login/signup page, redirect to home
+      if (currentPage === 'login' || currentPage === 'signup') {
+        navigate('home');
+      }
+    } else if (event === 'SIGNED_OUT') {
+      currentUser  = null;
+      currentProfile = null;
+      updateAuthUI();
+      // Redirect away from protected pages
+      if (['profile', 'checkout', 'bookings'].includes(currentPage)) {
+        navigate('home');
+      }
+    }
+  });
+}
+
+// ───────── Fetch profile from DB ─────────
+async function fetchProfile() {
+  if (!currentUser) return;
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', currentUser.id)
+    .single();
+  if (!error && data) {
+    currentProfile = data;
+  }
+}
+
+// ───────── Sign Up ─────────
+async function handleSignup(e) {
+  e.preventDefault();
+
+  const fullName = document.getElementById('signup-name').value.trim();
+  const email    = document.getElementById('signup-email').value.trim();
+  const phone    = document.getElementById('signup-phone')?.value.trim() || '';
+  const password = document.getElementById('signup-password').value;
+  const confirmPw= document.getElementById('signup-confirm-password').value;
+  const role     = document.querySelector('input[name="signup-role"]:checked')?.value || 'customer';
+
+  // Validation
+  if (!fullName || !email || !password) {
+    showToast('⚠️', 'Please fill in all required fields.');
+    return;
+  }
+  if (password.length < 6) {
+    showToast('⚠️', 'Password must be at least 6 characters.');
+    return;
+  }
+  if (password !== confirmPw) {
+    showToast('⚠️', 'Passwords do not match.');
+    return;
+  }
+
+  // Show loading
+  const btn = document.getElementById('signup-btn');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Creating account…';
+
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { full_name: fullName, phone, role }
+    }
+  });
+
+  btn.disabled = false;
+  btn.textContent = originalText;
+
+  if (error) {
+    showToast('❌', error.message);
+    return;
+  }
+
+  // Supabase may require email confirmation
+  if (data.user && !data.session) {
+    showToast('📧', 'Check your email to confirm your account!');
+    navigate('login');
+  } else {
+    showToast('✅', 'Account created! Welcome to Sakhi.');
+  }
+}
+
+// ───────── Log In ─────────
+async function handleLogin(e) {
+  e.preventDefault();
+
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+
+  if (!email || !password) {
+    showToast('⚠️', 'Please enter email and password.');
+    return;
+  }
+
+  const btn = document.getElementById('login-btn');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+  btn.disabled = false;
+  btn.textContent = originalText;
+
+  if (error) {
+    showToast('❌', error.message);
+    return;
+  }
+
+  showToast('✅', 'Welcome back!');
+}
+
+// ───────── Log Out ─────────
+async function handleLogout() {
+  await supabase.auth.signOut();
+  showToast('👋', 'Logged out successfully.');
+  navigate('home');
+}
+
+// ───────── Update Profile ─────────
+async function handleProfileUpdate(e) {
+  e.preventDefault();
+
+  if (!currentUser) return;
+
+  const fullName = document.getElementById('profile-edit-name').value.trim();
+  const phone    = document.getElementById('profile-edit-phone').value.trim();
+  const address  = document.getElementById('profile-edit-address').value.trim();
+
+  const btn = document.getElementById('profile-save-btn');
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  // Note: role is NOT included — users cannot change their role
+  const { error } = await supabase
+    .from('profiles')
+    .update({ full_name: fullName, phone, address })
+    .eq('id', currentUser.id);
+
+  btn.disabled = false;
+  btn.textContent = originalText;
+
+  if (error) {
+    showToast('❌', error.message);
+    return;
+  }
+
+  // Refresh local copy
+  currentProfile.full_name = fullName;
+  currentProfile.phone = phone;
+  currentProfile.address = address;
+  updateAuthUI();
+  showToast('✅', 'Profile updated!');
+}
+
+// ───────── UI Updates ─────────
+function updateAuthUI() {
+  const isLoggedIn = !!currentUser;
+  const displayName = currentProfile?.full_name || currentUser?.email || 'Guest';
+  const userRole = currentProfile?.role || 'customer';
+
+  // Sidebar profile section
+  const sidebarProfileName = document.getElementById('profileName');
+  if (sidebarProfileName) {
+    sidebarProfileName.textContent = isLoggedIn ? displayName : 'Guest';
+  }
+
+  // Sidebar profile badge
+  const sidebarBadge = document.querySelector('.sidebar-profile .profile-badge');
+  if (sidebarBadge) {
+    sidebarBadge.textContent = isLoggedIn
+      ? (userRole === 'provider' ? '🔧 Service Provider' : '⭐ Customer')
+      : '🔑 Sign In';
+  }
+
+  // Profile page name
+  const profilePageName = document.getElementById('profilePageName');
+  if (profilePageName) {
+    profilePageName.textContent = isLoggedIn ? displayName : 'Guest';
+  }
+
+  // Show/hide login-dependent elements
+  document.querySelectorAll('[data-auth="logged-in"]').forEach(el => {
+    el.style.display = isLoggedIn ? '' : 'none';
+  });
+  document.querySelectorAll('[data-auth="logged-out"]').forEach(el => {
+    el.style.display = isLoggedIn ? 'none' : '';
+  });
+
+  // Update profile page content if currently on it
+  if (currentPage === 'profile') {
+    renderProfilePage();
+  }
+}
+
+// ───────── Render Auth Pages ─────────
+
+function renderLoginPage() {
+  return `
+    <div class="section" style="max-width:440px;margin:0 auto;">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="font-size:48px;margin-bottom:12px;">🌸</div>
+        <h2 class="section-title" style="font-size:28px;">Welcome <span>Back</span></h2>
+        <p style="color:var(--text-muted);font-size:14px;margin-top:6px;">Sign in to your Sakhi account</p>
+      </div>
+      <form onsubmit="handleLogin(event)" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;box-shadow:var(--shadow);">
+        <div class="form-group">
+          <label class="form-label">📧 Email</label>
+          <input class="form-input" type="email" id="login-email" placeholder="your@email.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🔒 Password</label>
+          <input class="form-input" type="password" id="login-password" placeholder="Enter your password" required>
+        </div>
+        <button class="book-btn" type="submit" id="login-btn" style="margin-top:8px;">Sign In →</button>
+        <p style="text-align:center;margin-top:18px;font-size:13px;color:var(--text-muted);">
+          Don't have an account?
+          <a href="#" onclick="event.preventDefault();navigate('signup')" style="color:var(--primary);font-weight:600;text-decoration:none;">Create one</a>
+        </p>
+      </form>
+    </div>
+  `;
+}
+
+function renderSignupPage() {
+  return `
+    <div class="section" style="max-width:480px;margin:0 auto;">
+      <div style="text-align:center;margin-bottom:28px;">
+        <div style="font-size:48px;margin-bottom:12px;">🌸</div>
+        <h2 class="section-title" style="font-size:28px;">Join <span>Sakhi</span></h2>
+        <p style="color:var(--text-muted);font-size:14px;margin-top:6px;">Create your account to get started</p>
+      </div>
+      <form onsubmit="handleSignup(event)" style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;box-shadow:var(--shadow);">
+        <div class="form-group">
+          <label class="form-label">👤 Full Name</label>
+          <input class="form-input" type="text" id="signup-name" placeholder="Enter your full name" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">📧 Email</label>
+          <input class="form-input" type="email" id="signup-email" placeholder="your@email.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">📱 Phone Number</label>
+          <input class="form-input" type="tel" id="signup-phone" placeholder="+91 98765 43210">
+        </div>
+        <div class="form-group">
+          <label class="form-label">🔒 Password</label>
+          <input class="form-input" type="password" id="signup-password" placeholder="Minimum 6 characters" required minlength="6">
+        </div>
+        <div class="form-group">
+          <label class="form-label">🔒 Confirm Password</label>
+          <input class="form-input" type="password" id="signup-confirm-password" placeholder="Re-enter your password" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🏷 Account Type</label>
+          <div style="display:flex;gap:12px;margin-top:4px;">
+            <label style="flex:1;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;cursor:pointer;font-size:14px;font-weight:500;transition:all var(--transition);">
+              <input type="radio" name="signup-role" value="customer" checked style="accent-color:var(--primary);">
+              🛒 Customer
+            </label>
+            <label style="flex:1;display:flex;align-items:center;gap:8px;padding:12px 16px;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;cursor:pointer;font-size:14px;font-weight:500;transition:all var(--transition);">
+              <input type="radio" name="signup-role" value="provider" style="accent-color:var(--primary);">
+              🔧 Provider
+            </label>
+          </div>
+        </div>
+        <button class="book-btn" type="submit" id="signup-btn" style="margin-top:8px;">Create Account →</button>
+        <p style="text-align:center;margin-top:18px;font-size:13px;color:var(--text-muted);">
+          Already have an account?
+          <a href="#" onclick="event.preventDefault();navigate('login')" style="color:var(--primary);font-weight:600;text-decoration:none;">Sign in</a>
+        </p>
+      </form>
+    </div>
+  `;
+}
+
+function renderProfilePage() {
+  const profileEl = document.getElementById('page-profile');
+  if (!profileEl) return;
+
+  if (!currentUser) {
+    // Not logged in — show login prompt
+    profileEl.querySelector('.section').innerHTML = `
+      <div style="text-align:center;padding:60px 20px;">
+        <div style="font-size:70px;margin-bottom:16px;">🔒</div>
+        <h2 class="section-title" style="margin-bottom:8px;">Sign In <span>Required</span></h2>
+        <p style="color:var(--text-muted);font-size:15px;margin-bottom:24px;">Please sign in to view your profile.</p>
+        <button class="btn-primary" onclick="navigate('login')" style="margin:0 auto;display:inline-flex;">🔑 Sign In</button>
+        <p style="margin-top:14px;font-size:13px;color:var(--text-muted);">
+          Don't have an account?
+          <a href="#" onclick="event.preventDefault();navigate('signup')" style="color:var(--primary);font-weight:600;text-decoration:none;">Create one</a>
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  const displayName = currentProfile?.full_name || currentUser.email;
+  const userRole    = currentProfile?.role || 'customer';
+  const phone       = currentProfile?.phone || '';
+  const address     = currentProfile?.address || '';
+  const roleBadge   = userRole === 'provider' ? '🔧 Service Provider' : '⭐ Customer';
+
+  let providerServicesHTML = '';
+  if (userRole === 'provider') {
+    const myServices = (typeof servicesList !== 'undefined' && Array.isArray(servicesList))
+      ? servicesList.filter(s => s.provider_id === currentUser.id)
+      : [];
+
+    providerServicesHTML = `
+      <div style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;box-shadow:var(--shadow);margin-bottom:24px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin:0;">🛠️ My Service Listings (${myServices.length})</h3>
+            <p style="font-size:12px;color:var(--text-muted);margin-top:2px;">Manage your offerings, edit details, or toggle active status</p>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <button onclick="openServiceModal()" class="btn-primary" style="padding:8px 14px;font-size:13px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              ➕ Add New Service
+            </button>
+            <button onclick="navigate('browse')" style="background:none;border:none;color:var(--primary);font-weight:600;font-size:13px;cursor:pointer;">Browse Catalog →</button>
+          </div>
+        </div>
+        ${myServices.length === 0 ? `
+          <div style="text-align:center;padding:32px 20px;color:var(--text-muted);font-size:14px;background:var(--bg);border-radius:12px;">
+            <div style="font-size:36px;margin-bottom:8px;">🌸</div>
+            <p style="font-weight:600;color:var(--text);margin-bottom:4px;">No services listed yet.</p>
+            <p style="font-size:13px;margin-bottom:16px;">Add your first service to start receiving bookings from customers in your area.</p>
+            <button onclick="openServiceModal()" class="btn-primary" style="display:inline-flex;margin:0 auto;">➕ Add Your First Service</button>
+          </div>
+        ` : `
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;">
+            ${myServices.map(s => {
+              const safeName = typeof escapeHTML === 'function' ? escapeHTML(s.service_name || s.name || '') : (s.service_name || s.name || '');
+              const safeCat = typeof escapeHTML === 'function' ? escapeHTML(s.category || 'Service') : (s.category || 'Service');
+              const safeDesc = typeof escapeHTML === 'function' ? escapeHTML(s.description || '') : (s.description || '');
+              const safeLoc = typeof escapeHTML === 'function' ? escapeHTML(s.location || '') : (s.location || '');
+              const isActive = s.is_active !== false;
+
+              return `
+                <div style="border:1.5px solid var(--border);border-radius:14px;padding:16px;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;position:relative;">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+                      <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;letter-spacing:0.5px;">${safeCat}</div>
+                      <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;${isActive ? 'background:#e8f5e9;color:#2e7d32;' : 'background:#ffebee;color:#c62828;'}">
+                        ${isActive ? '● Active' : '○ Inactive'}
+                      </span>
+                    </div>
+                    <div style="font-weight:700;font-size:15px;color:var(--text);margin-bottom:4px;">${safeName}</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">📍 ${safeLoc}</div>
+                    <div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;line-height:1.4;">${safeDesc.substring(0, 75)}${safeDesc.length > 75 ? '...' : ''}</div>
+                  </div>
+                  <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:6px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                      <span style="font-weight:800;font-size:15px;color:var(--primary);">₹${Number(s.price) || 0}/hr</span>
+                      <button onclick="openDetail('${s.id}')" style="background:#fff;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text);">Preview</button>
+                    </div>
+                    <div style="display:flex;gap:6px;">
+                      <button onclick="openServiceModal('${s.id}')" style="flex:1;background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:6px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text);font-family:'DM Sans',sans-serif;">
+                        ✏️ Edit
+                      </button>
+                      <button onclick="toggleServiceStatus('${s.id}', ${!isActive})" style="flex:1;background:none;border:1.5px solid ${isActive ? '#e57373' : '#4caf50'};border-radius:8px;padding:6px;font-size:12px;font-weight:600;cursor:pointer;color:${isActive ? '#c62828' : '#2e7d32'};font-family:'DM Sans',sans-serif;">
+                        ${isActive ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      </div>
+    `;
+  }
+
+  profileEl.querySelector('.section').innerHTML = `
+    <!-- Profile Header -->
+    <div style="display:flex;align-items:center;gap:20px;background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;margin-bottom:24px;box-shadow:var(--shadow);">
+      <div style="width:80px;height:80px;border-radius:20px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:42px;flex-shrink:0;box-shadow:0 6px 20px rgba(194,24,91,0.3);">
+        ${userRole === 'provider' ? '🔧' : '👩'}
+      </div>
+      <div style="flex:1;">
+        <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:800;" id="profilePageName">${displayName}</div>
+        <div style="color:var(--primary);font-weight:600;margin-top:2px;">${roleBadge}</div>
+        <div style="color:var(--text-muted);font-size:13px;margin-top:4px;">📧 ${currentUser.email}</div>
+        ${phone ? `<div style="color:var(--text-muted);font-size:13px;margin-top:2px;">📱 ${phone}</div>` : ''}
+        ${address ? `<div style="color:var(--text-muted);font-size:13px;margin-top:2px;">📍 ${address}</div>` : ''}
+      </div>
+      <button onclick="handleLogout()" style="background:none;border:2px solid #e57373;color:#e57373;padding:8px 16px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all var(--transition);white-space:nowrap;">
+        🚪 Logout
+      </button>
+    </div>
+
+    <!-- Quick Stats -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:24px;">
+      <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px;text-align:center;cursor:pointer;" onclick="navigate('cart')">
+        <div style="font-size:28px;margin-bottom:8px;">🛒</div>
+        <div style="font-weight:700;font-size:15px;" id="cartCount2">${cart.length} ${cart.length === 1 ? 'Item' : 'Items'}</div>
+        <div style="font-size:12px;color:var(--text-muted);">in Cart</div>
+      </div>
+      <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px;text-align:center;cursor:pointer;" onclick="navigate('bookings')">
+        <div style="font-size:28px;margin-bottom:8px;">📋</div>
+        <div style="font-weight:700;font-size:15px;" id="profileBookingsCount">${typeof userBookings !== 'undefined' ? userBookings.length : 0} Bookings</div>
+        <div style="font-size:12px;color:var(--text-muted);">${userRole === 'provider' ? 'Requests' : 'Appointments'}</div>
+      </div>
+      <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px;text-align:center;">
+        <div style="font-size:28px;margin-bottom:8px;">🏷</div>
+        <div style="font-weight:700;font-size:15px;">${userRole === 'provider' ? 'Provider' : 'Customer'}</div>
+        <div style="font-size:12px;color:var(--text-muted);">Account Type</div>
+      </div>
+      <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:20px;text-align:center;">
+        <div style="font-size:28px;margin-bottom:8px;">📅</div>
+        <div style="font-weight:700;font-size:15px;">${new Date(currentProfile?.created_at || Date.now()).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</div>
+        <div style="font-size:12px;color:var(--text-muted);">Member Since</div>
+      </div>
+    </div>
+
+    ${providerServicesHTML}
+
+    <!-- Edit Profile Form -->
+    <div style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;box-shadow:var(--shadow);">
+      <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:20px;">✏️ Edit Profile</h3>
+      <form onsubmit="handleProfileUpdate(event)">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-input" type="text" id="profile-edit-name" value="${displayName}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input class="form-input" type="tel" id="profile-edit-phone" value="${phone}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Address</label>
+          <input class="form-input" type="text" id="profile-edit-address" value="${address}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Account Type</label>
+          <input class="form-input" type="text" value="${userRole === 'provider' ? 'Service Provider' : 'Customer'}" disabled style="opacity:0.6;cursor:not-allowed;">
+          <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">Account type cannot be changed.</p>
+        </div>
+        <button class="book-btn" type="submit" id="profile-save-btn">💾 Save Changes</button>
+      </form>
+    </div>
+  `;
+}
+
+// ───────── Navigation Guard ─────────
+// Called from the patched navigate() — blocks access if not authenticated
+function authGuard(page) {
+  // Protected pages that require login
+  const protectedPages = ['checkout', 'bookings'];
+
+  if (protectedPages.includes(page) && !currentUser) {
+    showToast('🔑', 'Please sign in first.');
+    navigate('login');
+    return false;
+  }
+  return true;
+}

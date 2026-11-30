@@ -1,0 +1,229 @@
+# 🌸 Sakhi — Your Trusted Helper Network
+
+Sakhi is a modern web application connecting Indian households with verified, background-checked domestic helpers for cooking, cleaning, childcare, tutoring, elder care, beauty, and wellness services.
+
+The platform provides a seamless, secure, role-based experience for both **Customers** (seeking services) and **Service Providers** (offering their skills), backed by **Supabase** authentication, PostgreSQL database, Row Level Security (RLS), and database-level business integrity triggers.
+
+---
+
+## 🌟 Key Features
+
+### 🛒 Customer Experience
+- **Secure Authentication**: Register and log in with email and password.
+- **Dynamic Service Discovery**: Live catalog loaded from Supabase PostgreSQL database.
+- **Real-Time Search & Category Filters**: Search by keyword or filter by Cleaning, Cooking, Childcare, Elder Care, Tutoring, Beauty, and Yoga.
+- **Service & Provider Details**: View comprehensive service descriptions, provider names, locations, hourly rates, and verified badges.
+- **Instant Booking Creation**: Schedule appointments with date validation (past dates blocked) and time slot selection.
+- **Bookings Dashboard**: View all appointments grouped by status (`pending`, `confirmed`, `completed`, `cancelled`).
+- **Cancellation**: Cancel pending appointments directly from the dashboard.
+- **Ratings & Reviews**: Submit 1–5 star ratings and reviews for completed bookings; view community reviews.
+
+### 🔧 Service Provider Experience
+- **Provider Registration**: Sign up with role set to `provider`.
+- **Profile & Listings Management**: View active service listings directly on the provider profile.
+- **Incoming Booking Dashboard**: Manage incoming requests from customers.
+- **Status Workflow Actions**:
+  - Accept and confirm `pending` bookings.
+  - Reject `pending` bookings with cancellation.
+  - Mark `confirmed` appointments as `completed` after service delivery.
+- **Reputation & Ratings**: Aggregated star rating and customer review counts displayed on public service cards.
+
+### 🚀 Task 6 Advanced Enhancements
+- **Feature 1: Provider Service Management**: Providers can add new services with custom title, category, description, price, location, skills, image URL, and active status toggle. Providers can edit or activate/deactivate listings at any time from their profile.
+- **Feature 2: Real Cart Checkout Workflow**: Multi-item cart checkout collects distinct appointment dates, time windows, and service addresses for each item. Creates authentic individual records in the bookings table via shared insertBookingRecord logic with trigger-enforced prices.
+- **Feature 3: Demo Online & Offline Payments**: Seamless choice between Pay now (demo) (simulated instant online gateway marking bookings paid) and Pay after service (cash/UPI upon completion marking bookings unpaid). Providers can mark completed unpaid bookings as paid via "Mark Payment Received".
+- **Feature 4: Provider Dashboard Performance Stats**: Header stats on provider bookings dashboard displaying Total Bookings, Pending, Confirmed, Completed, Total Earnings (₹), Unpaid Dues (₹), Provider Rating & Review counts, and Active Listings count with graceful zero-handling.
+
+### 🌐 Platform Utilities
+- **Multilingual Support**: Real-time interface language switching between English, Hindi (हिन्दी), Tamil (தமிழ்), Telugu (తెలుగు), and Bengali (বাংলা).
+- **Responsive Design**: Tailored desktop sidebar, tablet fluid layouts, and mobile bottom navigation bar (`#bottomNav`).
+- **Sakhi Assistant**: Interactive helper chatbot answering common service and pricing queries.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Frontend**: HTML5, CSS3 (Modern Flexbox & CSS Grid, Custom CSS Variables), Vanilla JavaScript (ES6+).
+- **Backend / Database**: [Supabase](https://supabase.com) (PostgreSQL 15+).
+- **Client Library**: `@supabase/supabase-js` v2 (loaded via official jsDelivr CDN).
+- **Security**: PostgreSQL Row Level Security (RLS), `BEFORE INSERT`/`BEFORE UPDATE` triggers for pricing and status integrity.
+- **Fonts**: Playfair Display (Serif headers) & DM Sans (Body).
+
+---
+
+## 📂 Project Structure
+
+```text
+d:\Sakhi\
+├── index.html                  # Single-Page Application (SPA) container
+├── vercel.json                 # Vercel deployment routing configuration
+├── .env.example                # Environment variables template
+├── .gitignore                  # Git ignore rules (.env, node_modules)
+├── README.md                   # Complete documentation
+├── js\
+│   ├── supabase-config.js      # Supabase JS v2 client initialization
+│   ├── auth.js                 # Authentication, user profiles, session restore & guards
+│   ├── services.js             # Dynamic service catalog, search & category filters
+│   ├── bookings.js             # Customer booking creation & provider management
+│   └── reviews.js              # 1-5 star reviews modal, caching & stats aggregation
+├── supabase\
+│   ├── complete_setup.sql      # All-in-one idempotent database setup script (Recommended)
+│   ├── task6_updates.sql       # Task 6 schema migration (payment fields, index, trigger)
+│   ├── schema.sql              # Step 1: Profiles table, RLS, and auth trigger
+│   ├── services.sql            # Step 2: Services table, RLS, and discovery policies
+│   ├── bookings.sql            # Step 3: Bookings table, RLS, price trigger, and status validator
+│   ├── reviews.sql             # Step 4: Reviews table, RLS, review validator, and stats view
+│   └── sample_services.sql     # 10 realistic Indian household sample services
+└── scratch\
+    └── test_task6_logic.js     # Task 6 standalone logic test suite
+    └── test_final_integration.js # Automated 13-point integration test suite
+```
+
+---
+
+## 🚀 Supabase Database Setup
+
+Follow these steps to configure your Supabase backend:
+
+### Option A: All-in-One Setup (Recommended)
+1. Open your [Supabase Dashboard](https://supabase.com/dashboard) and select your project.
+2. In the left sidebar, navigate to the **SQL Editor**.
+3. Click **New Query**.
+4. Open `supabase/complete_setup.sql` from this repository, copy its entire contents, paste it into the editor, and click **Run**.
+5. All tables (`profiles`, `services`, `bookings`, `reviews`), indexes, Row Level Security policies, validation triggers, and the `provider_rating_stats` view will be created.
+
+### Option B: Modular Execution Order
+If you prefer running individual scripts in sequence, execute them in this exact order:
+1. `supabase/schema.sql` (Creates profiles table, RLS, and signup trigger)
+2. `supabase/services.sql` (Creates services table and public discovery policies)
+3. `supabase/bookings.sql` (Creates bookings table, pricing triggers, and status rules)
+4. `supabase/reviews.sql` (Creates reviews table, review validation triggers, and rating views)
+
+---
+
+## 🌸 Adding Sample Services
+
+Once the database schema is in place:
+
+1. Launch the Sakhi web app in your browser.
+2. Click **Sign In** → **Create one**.
+3. Register an account with **Account Type** set to **🔧 Provider** (e.g. `Lakshmi Devi`, `lakshmi@example.com`).
+4. In your Supabase **SQL Editor**, open `supabase/sample_services.sql` and click **Run**.
+5. The automated script will automatically detect your provider account and insert 10 sample service listings across Cleaning, Cooking, Childcare, Elder Care, Tutoring, Beauty, and Yoga.
+6. Refresh your browser to see the live service cards!
+
+---
+
+## 💻 Local Development
+
+Sakhi is a lightweight vanilla web project requiring no heavy Node.js builds or compilers. You can run it locally with any static web server:
+
+### Method 1: VS Code Live Server (Easiest)
+1. Open the `Sakhi` folder in Visual Studio Code.
+2. Install the **Live Server** extension (by Ritwick Dey).
+3. Right-click `index.html` and select **Open with Live Server**.
+4. The application will launch at `http://127.0.0.1:5500`.
+
+### Method 2: Python HTTP Server
+Open your terminal in the `Sakhi` directory:
+```bash
+# Python 3
+python -m http.server 3000
+```
+Open `http://localhost:3000` in your web browser.
+
+### Method 3: Node.js `serve` / `npx`
+```bash
+npx serve . -p 3000
+```
+Open `http://localhost:3000` in your web browser.
+
+---
+
+## 🌐 Deployment Instructions
+
+Sakhi can be hosted on any modern static hosting service:
+
+### 1. Vercel Deployment
+1. Install the Vercel CLI or connect your repository on [vercel.com](https://vercel.com).
+2. The included `vercel.json` ensures client-side routes redirect cleanly to `index.html`:
+   ```json
+   {
+     "version": 2,
+     "cleanUrls": true,
+     "routes": [{ "src": "/(.*)", "dest": "/index.html" }]
+   }
+   ```
+3. Run `vercel` from the root directory and follow the prompts.
+
+### 2. Netlify Deployment
+1. Drag and drop the `Sakhi` root directory directly onto the [Netlify Drop](https://app.netlify.com/drop) dashboard, OR
+2. Link your Git repository on Netlify.
+3. Build command: *(leave blank)*.
+4. Publish directory: `.` (root directory).
+
+### 3. GitHub Pages
+1. Go to repository **Settings** → **Pages**.
+2. Select **Source**: `Deploy from a branch`.
+3. Branch: `main` (or current branch), Folder: `/ (root)`.
+4. Click **Save**.
+
+---
+
+## 🔐 Supabase Configuration & Security Checklist
+
+### 1. Credentials Setup
+Configuration is maintained in `js/supabase-config.js`:
+```javascript
+const SUPABASE_URL = 'https://your-project.supabase.co';
+const SUPABASE_ANON_KEY = 'your-publishable-anon-key';
+```
+> **IMPORTANT SECURITY NOTE**: Never place the `service_role` key in frontend code. Only use the public/publishable `anon` key. All access control is strictly enforced in the database via PostgreSQL Row Level Security.
+
+### 2. Supabase Auth Redirect URLs
+To ensure authentication redirects and email verification links resolve correctly:
+1. In the Supabase Dashboard, go to **Authentication** → **URL Configuration**.
+2. Set **Site URL** to your production domain (e.g., `https://your-sakhi-app.vercel.app` or `http://localhost:3000` for local dev).
+3. Under **Redirect URLs**, add:
+   - `http://localhost:3000/*`
+   - `http://127.0.0.1:5500/*`
+   - `https://your-production-domain.com/*`
+
+### 3. Row Level Security (RLS) Rules Enforced
+- **`profiles`**: Public users can read provider names and reviewer names. Customers can only view and edit their own private data (`phone`, `address`).
+- **`services`**: Anyone can view active listings (`is_active = true`). Only registered providers can insert, update, or delete their own listings.
+- **`bookings`**: Customers only see their own appointments; providers only see incoming bookings assigned to them.
+- **Price Tampering Protection**: Trigger `trg_set_booking_price` enforces the true database service price upon booking creation.
+- **Status Validation**: Trigger `trg_validate_booking_update` prevents unauthorized status changes.
+- **Reviews Integrity**: Trigger `trg_validate_review_submission` and a database `UNIQUE(booking_id)` constraint enforce that only completed bookings can be reviewed once by the customer who booked it.
+
+---
+
+## 🧪 Testing
+
+An automated unit and integration test suite is located in `scratch/test_final_integration.js`. To execute the verification matrix:
+
+```bash
+node scratch/test_final_integration.js
+```
+
+### Verified Test Matrix:
+1. `Customer Signup and Login Data Structures` — **PASS**
+2. `Provider Signup and Login Data Structures` — **PASS**
+3. `Session Persistence & Profile Hydration` — **PASS**
+4. `Dynamic Service Fetching & Data Schema` — **PASS**
+5. `Service Search and Category Filtering` — **PASS**
+6. `Customer Booking Creation Validations` — **PASS**
+7. `Provider Booking Management & Query Isolation` — **PASS**
+8. `Booking Status Transitions & Role Rules` — **PASS**
+9. `Customer Review Submission Constraints` — **PASS**
+10. `Review Average Calculation & Stats Aggregation` — **PASS**
+11. `Database SQL Policies & Triggers Verification` — **PASS**
+12. `Responsive Navigation & Auth Guard Logic` — **PASS**
+13. `Console Error Resistance & Offline Fallback` — **PASS**
+
+---
+
+## 📄 License
+
+This project is developed for the **Sakhi Helper Network**. All rights reserved.
