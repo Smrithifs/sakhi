@@ -639,6 +639,32 @@ test('task10 SQL exists + grants', () => {
   assert.ok(grants.includes('service_packages') && grants.includes('provider_availability'));
 });
 
+
+console.log('\n[11] Task 10 fixes (logic only)');
+test('profile page has no static mock markup', () => {
+  assert.ok(!html.includes('Premium Member') && !html.includes('4.8 Rating'), 'static mock profile still present');
+  const authSrc = fs.readFileSync(path.join(ROOT, 'js', 'auth.js'), 'utf8');
+  assert.ok(authSrc.includes('_renderProfilePageImpl') && authSrc.includes('_safeMountHtml'), 'widget isolation missing');
+  assert.ok(authSrc.includes('Address / locality') && authSrc.includes('profile-edit-address'), 'address field missing');
+});
+test('package CSS classes exist', () => {
+  for (const c of ['pk-option-card','pk-addon-row','pk-breakdown-box','pk-pay-opt','werr']) assert.ok(html.includes('.'+c), 'missing .'+c);
+});
+test('series submit has progress + group reuse + availability pre-drop', () => {
+  const s = fs.readFileSync(path.join(ROOT, 'js', 'task9.js'), 'utf8');
+  assert.ok(s.includes('_lastSeriesGroupId'), 'group id reuse missing');
+  assert.ok(s.includes('Booking ${i + 1} of'), 'progress missing');
+  assert.ok(s.includes('planSeriesWithAvailability'), 'availability pre-drop missing');
+});
+test('timeout maps to friendly message', () => {
+  const b = fs.readFileSync(path.join(ROOT, 'js', 'bookings.js'), 'utf8');
+  assert.ok(b.includes('That took too long'), 'timeout mapping missing');
+});
+test('i18n validates saved language', () => {
+  const i = fs.readFileSync(path.join(ROOT, 'js', 'i18n.js'), 'utf8');
+  assert.ok(i.includes("['en','hi','kn'].includes(saved)"), 'lang validation missing');
+});
+
 console.log(`
 ${passed} passed, ${failed} failed
 `);

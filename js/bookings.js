@@ -23,7 +23,9 @@ function isSlotConflictError(err) {
 
 function friendlyBookingError(err) {
   if (isSlotConflictError(err)) return SLOT_CONFLICT_MESSAGE;
-  return (err && err.message) || 'Failed to submit booking.';
+  const m = (err && err.message) || '';
+  if (/timeout|abort/i.test(m)) return 'That took too long. Please check your connection and try again.';
+  return m || 'Failed to submit booking.';
 }
 
 async function insertBookingRecord({ serviceId, bookingDate, bookingTime, address, paymentMethod = 'pay_now', paymentStatus = 'paid', recurrence = null, packageId = null, addonIds = [] }) {

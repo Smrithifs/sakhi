@@ -108,7 +108,7 @@ async function task9RenderNearYou() {
   if (tokens.length === 0) {
     grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text-muted);font-size:14px;">
       📍 Add your address to see providers near you —
-      <a href="#" onclick="event.preventDefault();navigate('profile')" style="color:var(--primary);font-weight:600;">update profile</a></div>`;
+      <a href="#" onclick="event.preventDefault();navigate('profile');setTimeout(()=>document.getElementById('profile-edit-address')?.focus(),300)" style="color:var(--primary);font-weight:600;">update profile</a></div>`;
     section.style.display = 'block';
     return;
   }
@@ -288,31 +288,44 @@ async function task9SubmitSeries() {
     }
     if (plan.keep.length < 2) { showToast('❌', 'Fewer than 2 dates remain after removing conflicts.'); if (btn) { btn.disabled = false; btn.textContent = '⚡ Book Series'; } return; }
 
-    const total = plan.keep.length * rbState.price;
+    const total = finalPlan.length * rbState.price;
     let payNow = payMethod === 'pay_now';
     if (payNow) {
       const paid = await promptDemoPayment(total, `Recurring series: ${plan.keep.length} × ₹${rbState.price}`);
       if (!paid) { if (btn) { btn.disabled = false; btn.textContent = '⚡ Book Series'; } return; }
     }
 
-    const groupId = crypto.randomUUID();
+    const groupId = window._lastSeriesGroupId || crypto.randomUUID();
+    window._lastSeriesGroupId = groupId;
+    // Pre-drop dates unavailable per provider_availability / time_off
+    let finalPlan = plan.keep;
+    try {
+      if (typeof fetchProviderAvailability === 'function' && typeof planSeriesWithAvailability === 'function') {
+        const av = await fetchProviderAvailability(rbState.providerId, false);
+        const dropped = planSeriesWithAvailability({ dates: plan.keep, timeSlot, availabilityRows: av.avail || [], timeOffRows: av.timeOff || [], conflictDates: [] });
+        const droppedSet = new Set((dropped.dropped || dropped.unavailable || []).map(x => (typeof x === 'string' ? x : x.date)));
+        if (droppedSet.size) finalPlan = plan.keep.filter(d => !droppedSet.has(d));
+      }
+    } catch (e) { /* availability check best-effort */ }
+    if (finalPlan.length < 2) { showToast('❌', 'Fewer than 2 dates remain.'); if (btn) { btn.disabled = false; btn.textContent = '⚡ Book Series'; } return; }
     const results = [];
-    for (let i = 0; i < plan.keep.length; i++) {
+    for (let i = 0; i < finalPlan.length; i++) {
       try {
+        if (btn) btn.textContent = `Booking ${i + 1} of ${finalPlan.length}…`;
         await insertBookingRecord({
           serviceId: rbState.serviceId,
-          bookingDate: plan.keep[i],
+          bookingDate: finalPlan[i],
           bookingTime: timeSlot,
           address,
           paymentMethod: payNow ? 'pay_now' : 'pay_after_service',
           paymentStatus: payNow ? 'paid' : 'unpaid',
           packageId: (typeof getSelectedDetailPackagePayload==='function') ? getSelectedDetailPackagePayload().packageId : null,
           addonIds: (typeof getSelectedDetailPackagePayload==='function') ? getSelectedDetailPackagePayload().addonIds : [],
-          recurrence: { groupId, index: i + 1, total: plan.keep.length }
+          recurrence: { groupId, index: i + 1, total: finalPlan.length }
         });
-        results.push({ date: plan.keep[i], ok: true });
+        results.push({ date: finalPlan[i], ok: true });
       } catch (e) {
-        results.push({ date: plan.keep[i], ok: false, err: friendlyBookingError(e) });
+        results.push({ date: finalPlan[i], ok: false, err: friendlyBookingError(e) });
       }
     }
     const okCount = results.filter(r => r.ok).length;

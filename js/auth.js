@@ -292,6 +292,7 @@ async function handleProfileUpdate(e) {
   currentProfile.address = address;
   updateAuthUI();
   showToast('✅', 'Profile updated!');
+  if (typeof task9RenderNearYou === 'function') task9RenderNearYou();
 }
 
 // ───────── UI Updates ─────────
@@ -466,7 +467,17 @@ function renderResetPasswordPage() {
   `;
 }
 
+function _safeMountHtml(fn) {
+  try { return fn(); } catch (e) { console.error('[Sakhi] profile widget failed:', e); return '<div class="werr">⚠️ A section failed to load. <a href="#" onclick="event.preventDefault();renderProfilePage()" style="color:var(--primary);font-weight:700;">Retry</a></div>'; }
+}
 function renderProfilePage() {
+  try { _renderProfilePageImpl(); } catch (e) {
+    console.error('[Sakhi] renderProfilePage failed:', e);
+    const el = document.getElementById('profileSection');
+    if (el) el.innerHTML = '<div class="werr">⚠️ Profile failed to render. <a href="#" onclick="event.preventDefault();renderProfilePage()" style="color:var(--primary);font-weight:700;">Retry</a></div>';
+  }
+}
+function _renderProfilePageImpl() {
   const profileEl = document.getElementById('page-profile');
   if (!profileEl) return;
 
@@ -615,9 +626,9 @@ function renderProfilePage() {
 
     ${typeof shouldShowAdminUI === 'function' && shouldShowAdminUI(isAdminUser, isAdminResolved) ? '<div id="profileAdminMount" style="margin-bottom:24px;"></div>' : ''}
 
-    ${typeof task10ProfileWidgetsHTML === 'function' && userRole === 'provider' ? task10ProfileWidgetsHTML() : ''}
-    ${typeof task8EmergencyContactCard === 'function' ? task8EmergencyContactCard() : ''}
-    ${typeof task8VerificationCard === 'function' ? task8VerificationCard() : ''}
+    ${_safeMountHtml(() => (typeof task10ProfileWidgetsHTML === 'function' && userRole === 'provider') ? task10ProfileWidgetsHTML() : '')}
+    ${_safeMountHtml(() => (typeof task8EmergencyContactCard === 'function') ? task8EmergencyContactCard() : '')}
+    ${_safeMountHtml(() => (typeof task8VerificationCard === 'function') ? task8VerificationCard() : '')}
 
     <!-- Edit Profile Form -->
     <div style="background:#fff;border:1.5px solid var(--border);border-radius:var(--card-radius);padding:28px;box-shadow:var(--shadow);">
@@ -632,8 +643,9 @@ function renderProfilePage() {
           <input class="form-input" type="tel" id="profile-edit-phone" value="${phone}">
         </div>
         <div class="form-group">
-          <label class="form-label">Address</label>
-          <input class="form-input" type="text" id="profile-edit-address" value="${address}">
+          <label class="form-label">Address / locality</label>
+          <textarea class="form-input" id="profile-edit-address" rows="2" placeholder="e.g. 12, 4th Cross, Indiranagar, Bengaluru 560038" style="resize:vertical;">${address}</textarea>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">Used to show providers near you. Include your area and pincode.</p>
         </div>
         <div class="form-group">
           <label class="form-label">Account Type</label>

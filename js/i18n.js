@@ -996,6 +996,7 @@
   function getLanguage() {
     try {
       const saved = globalScope.localStorage ? globalScope.localStorage.getItem(STORAGE_KEY) : null;
+      return ['en','hi','kn'].includes(saved) ? saved : 'en';
       if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
     } catch (_) {}
     if (typeof globalScope.currentLang === 'string' && SUPPORTED_LANGS.includes(globalScope.currentLang)) {
@@ -1093,6 +1094,10 @@
   function setLanguage(code, silent) {
     const lang = SUPPORTED_LANGS.includes(code) ? code : 'en';
     globalScope.currentLang = lang;
+    if (typeof document !== 'undefined') {
+      document.querySelectorAll('select[onchange*="setLanguage"]').forEach(sel => { sel.value = lang; });
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.getAttribute('onclick') && b.getAttribute('onclick').includes("'" + lang + "'")));
+    }
     try {
       if (globalScope.localStorage) globalScope.localStorage.setItem(STORAGE_KEY, lang);
     } catch (_) {}

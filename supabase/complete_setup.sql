@@ -1627,3 +1627,6 @@ CREATE TRIGGER trg_bookings_check_availability
 
 GRANT SELECT ON public.service_packages, public.service_addons, public.provider_availability, public.provider_time_off TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.service_packages, public.service_addons, public.provider_availability, public.provider_time_off TO authenticated;
+
+-- Task 10 fix indexes
+CREATE INDEX IF NOT EXISTS idx_provider_availability_provider_dow ON public.provider_availability(provider_id, weekday);
