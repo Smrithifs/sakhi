@@ -298,3 +298,12 @@ This project is developed for the **Sakhi Helper Network**. All rights reserved.
 ### Admin panel
 
 Admins (rows in `public.admin_users`) see a 🛠️ Admin badge and an **Admin Dashboard** section inside their Profile page — no sidebar item. Add yourself via SQL Editor (`docs/USEFUL_QUERIES.sql` has the query), then **sign out and sign in again**. See `docs/USEFUL_QUERIES.sql` for table/RLS/trigger checks, counts, and provider management queries.
+
+### Task 9 — Smart Recommendations & Recurring Bookings
+
+- **Near you**: logged-in customers see providers matched to their profile address (pincode + locality tokens, trust-score fallback); guests/providers/admins never see it.
+- **Customers also booked**: detail pages recommend other services co-booked by the same customers (aggregate-only `also_booked()` RPC), with a "Similar services" fallback.
+- **Book again**: one-tap rebook on completed bookings.
+- **Recurring bookings**: "Repeat weekly" on the booking card — pick weekdays + weeks, preview dates, conflict pre-check drops booked slots, sequential inserts share a `recurrence_group_id` with per-date results; series badges and cancel-all/confirm-all actions on the bookings page.
+
+> Limitations: recommendations are rule-based, not ML; recurring bookings are individual bookings linked by a series id — not a subscription; demo payment only, no real money.

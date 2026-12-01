@@ -55,3 +55,30 @@ ORDER BY full_name;
 SELECT provider_id, trust_score, tier, completed_bookings, review_count
 FROM public.provider_trust_scores
 ORDER BY trust_score DESC;
+
+-- 11. Task 9 checks: also_booked function + recurrence columns exist
+SELECT 'also_booked' AS object, to_regprocedure('public.also_booked(uuid,integer)') IS NOT NULL AS exists
+UNION ALL
+SELECT 'bookings.recurrence_group_id', EXISTS (
+  SELECT 1 FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='bookings' AND column_name='recurrence_group_id')
+UNION ALL
+SELECT 'bookings.recurrence_index', EXISTS (
+  SELECT 1 FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='bookings' AND column_name='recurrence_index')
+UNION ALL
+SELECT 'bookings.recurrence_total', EXISTS (
+  SELECT 1 FROM information_schema.columns
+  WHERE table_schema='public' AND table_name='bookings' AND column_name='recurrence_total');
+
+-- 12. List recurring booking series
+SELECT recurrence_group_id,
+       count(*) AS bookings,
+       count(*) FILTER (WHERE status='pending')   AS pending,
+       count(*) FILTER (WHERE status='confirmed') AS confirmed,
+       count(*) FILTER (WHERE status='completed') AS completed,
+       count(*) FILTER (WHERE status='cancelled') AS cancelled
+FROM public.bookings
+WHERE recurrence_group_id IS NOT NULL
+GROUP BY recurrence_group_id
+ORDER BY max(created_at) DESC;

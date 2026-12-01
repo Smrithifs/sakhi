@@ -28,3 +28,6 @@ GRANT SELECT, INSERT ON public.safety_events TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.provider_verifications TO authenticated;
 GRANT SELECT ON public.provider_trust_scores TO anon, authenticated;
+
+-- ── Task 9 grants ──
+GRANT EXECUTE ON FUNCTION public.also_booked(UUID, INTEGER) TO anon, authenticated;

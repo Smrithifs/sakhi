@@ -1024,6 +1024,38 @@ html { scroll-behavior: smooth; }
 .ad-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ad-table th { text-align: left; padding: 8px; border-bottom: 2px solid var(--border); color: var(--text-muted); font-size: 11px; text-transform: uppercase; }
 .ad-table td { padding: 8px; border-bottom: 1px solid var(--border); }
+
+/* ========== TASK 9 (.rc- recommendations / .rb- recurring) ========== */
+.rb-toggle {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px;
+  padding: 12px 14px; margin-top: 14px; cursor: pointer; font-size: 13px; font-weight: 600;
+}
+.rb-panel { display: none; margin-top: 12px; }
+.rb-panel.open { display: block; }
+.rb-weekdays { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.rb-day {
+  padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--border);
+  background: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; color: var(--text-muted); transition: all var(--transition);
+}
+.rb-day.active { background: linear-gradient(90deg, var(--primary), var(--accent)); color: #fff; border-color: transparent; }
+.rb-preview {
+  background: var(--bg); border: 1.5px dashed var(--border); border-radius: 12px;
+  padding: 12px 14px; font-size: 12.5px; color: var(--text-muted); margin-top: 10px; line-height: 1.7;
+}
+.rb-series-btn {
+  width: 100%; margin-top: 12px; padding: 13px;
+  background: linear-gradient(90deg, var(--primary), var(--accent));
+  color: #fff; border: none; border-radius: 12px; font-size: 14px; font-weight: 700;
+  cursor: pointer; font-family: 'DM Sans', sans-serif;
+}
+.rb-series-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+  background: rgba(194,24,91,0.08); color: var(--primary); border: 1px solid var(--primary-light);
+  margin-left: 6px; vertical-align: middle;
+}
 </style>
 </head>
 <body>
@@ -1332,6 +1364,14 @@ html { scroll-behavior: smooth; }
       <div class="provider-grid" id="newGrid"></div>
     </div>
 
+    <!-- NEAR YOU (Task 9 — logged-in customers only) -->
+    <div class="section" id="nearYouSection" style="display:none;">
+      <div class="section-header">
+        <h2 class="section-title">📍 Near <span>You</span></h2>
+      </div>
+      <div class="provider-grid" id="nearYouGrid"></div>
+    </div>
+
   </div>
 
   <!-- BROWSE PAGE -->
@@ -1358,6 +1398,12 @@ html { scroll-behavior: smooth; }
         <div class="detail-hero" id="detailHero"></div>
         <div class="detail-info" id="detailInfo"></div>
         <div class="reviews-section" id="detailReviews"></div>
+        <div id="alsoBookedSection" style="display:none;">
+          <div class="section-header" style="margin-top:24px;">
+            <h2 class="section-title">Customers also <span>booked</span></h2>
+          </div>
+          <div class="provider-grid" id="alsoBookedGrid"></div>
+        </div>
       </div>
       <div>
         <div class="booking-card" id="bookingCard"></div>
@@ -1645,6 +1691,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initChat();
   updateCartBadge();
   initAuth();
+  if (typeof task9Boot === 'function') task9Boot();
   if (typeof fetchServices === 'function') {
     fetchServices();
   }
@@ -2168,12 +2215,13 @@ function sendChatMsg(msg) {
   document.getElementById('chatInput').value = '';
 }
 </script>
-<script src="js/vendor/supabase.js?v=11"></script>
-<script src="js/supabase-config.js?v=11"></script>
-<script src="js/auth.js?v=11"></script>
-<script src="js/services.js?v=11"></script>
-<script src="js/bookings.js?v=11"></script>
-<script src="js/reviews.js?v=11"></script>
-<script src="js/task8.js?v=11"></script>
+<script src="js/vendor/supabase.js?v=12"></script>
+<script src="js/supabase-config.js?v=12"></script>
+<script src="js/auth.js?v=12"></script>
+<script src="js/services.js?v=12"></script>
+<script src="js/bookings.js?v=12"></script>
+<script src="js/reviews.js?v=12"></script>
+<script src="js/task8.js?v=12"></script>
+<script src="js/task9.js?v=12"></script>
 </body>
 </html>

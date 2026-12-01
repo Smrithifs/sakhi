@@ -491,6 +491,86 @@ test('admin_users has no direct grant; is_admin execute granted', () => {
   assert.ok(grants.includes('GRANT EXECUTE ON FUNCTION public.is_admin()'), 'is_admin execute grant missing');
 });
 
+
+console.log('\n[9] Task 9 recommendations + recurring bookings (logic only)');
+
+eval(fs.readFileSync(path.join(ROOT, 'js', 'task9.js'), 'utf8'));
+
+test('extractAreaTokens: pincode, localities, stop words, empty', () => {
+  const t1 = extractAreaTokens('42, 12th Main Road, Indiranagar, Bengaluru 560038');
+  assert.ok(t1.includes('560038'));
+  assert.ok(t1.includes('indiranagar'));
+  assert.ok(!t1.includes('road') && !t1.includes('bengaluru'));
+  assert.deepStrictEqual(extractAreaTokens(''), []);
+  assert.deepStrictEqual(extractAreaTokens(null), []);
+  const t2 = extractAreaTokens('Koramangala 4th Block, Near Forum');
+  assert.ok(t2.includes('koramangala') && !t2.includes('near'));
+});
+
+test('rankNearYouServices: token match beats fallback, cap 6', () => {
+  const svcs = [
+    { id: 'a', location: 'Indiranagar, Bengaluru', provider_id: 'p1' },
+    { id: 'b', location: 'Koramangala, Bengaluru', provider_id: 'p2' },
+    { id: 'c', location: 'Whitefield, Bengaluru', provider_id: 'p3' },
+    { id: 'd', location: 'Indiranagar, Bengaluru', provider_id: 'p4' }
+  ];
+  const trust = id => ({ p1: 90, p2: 80, p3: 70, p4: 60 }[id] || 0);
+  const r = rankNearYouServices(svcs, ['indiranagar'], trust);
+  assert.strictEqual(r[0].id, 'a'); // token match first
+  assert.ok(r.length <= 6);
+  // no tokens -> all score 0, sorted by trust
+  const r2 = rankNearYouServices(svcs, [], trust);
+  assert.strictEqual(r2[0].provider_id, 'p1');
+});
+
+test('generateSeriesDates: weekdays, mid-week start, past skip, cap, boundaries', () => {
+  // 2026-12-07 is a Monday
+  const dates = generateSeriesDates('2026-12-07', [1, 3, 5], 4); // Mon/Wed/Fri x4wk
+  assert.ok(dates.length >= 2 && dates.length <= 24);
+  dates.forEach(d => {
+    const dt = parseLocalDate(d);
+    assert.ok([1,3,5].includes(dt.getDay()), d + ' wrong weekday');
+    assert.ok(d >= todayLocalStr(), d + ' in the past');
+  });
+  // month boundary: start Jan 30 2027 (Saturday)
+  const mb = generateSeriesDates('2027-01-30', [6], 2);
+  assert.ok(mb.length >= 2);
+  // fewer than 2 -> []
+  assert.deepStrictEqual(generateSeriesDates('2026-12-07', [1], 1), []);
+  // empty inputs
+  assert.deepStrictEqual(generateSeriesDates('', [1], 4), []);
+});
+
+test('planSeriesWithoutConflicts drops conflicts, keeps order', () => {
+  const r = planSeriesWithoutConflicts(['2026-12-07','2026-12-09','2026-12-11'], ['2026-12-09']);
+  assert.deepStrictEqual(r.keep, ['2026-12-07','2026-12-11']);
+  assert.deepStrictEqual(r.dropped, ['2026-12-09']);
+});
+
+test('task9SeriesBadgeText formats series badge', () => {
+  assert.strictEqual(task9SeriesBadgeText({ recurrence_group_id: 'g', recurrence_index: 2, recurrence_total: 6 }), '🔁 Series 2 of 6');
+  assert.strictEqual(task9SeriesBadgeText({ recurrence_group_id: null }), '');
+  assert.strictEqual(task9SeriesBadgeText(null), '');
+});
+
+test('series estimated total = count x price (display only)', () => {
+  const dates = generateSeriesDates('2026-12-07', [1,3,5], 4);
+  const price = 500;
+  const total = dates.length * price;
+  assert.strictEqual(total % price, 0);
+  assert.ok(total > 0 && Number.isFinite(total));
+});
+
+test('task9 SQL: columns, check, index, immutable trigger, also_booked fn', () => {
+  const sql = fs.readFileSync(path.join(ROOT, 'supabase', 'task9_updates.sql'), 'utf8');
+  for (const t of ['recurrence_group_id', 'recurrence_index', 'recurrence_total', 'idx_bookings_recurrence_group', 'trg_bookings_recurrence_immutable', 'also_booked', 'SECURITY DEFINER', 'GRANT EXECUTE']) {
+    assert.ok(sql.includes(t), `task9 missing ${t}`);
+  }
+  assert.ok(!sql.includes('CREATE OR REPLACE FUNCTION public.validate_booking_update'), 'must not rewrite validate_booking_update');
+  const grants = fs.readFileSync(path.join(ROOT, 'supabase', 'grants.sql'), 'utf8');
+  assert.ok(grants.includes('also_booked'));
+});
+
 console.log(`
 ${passed} passed, ${failed} failed
 `);

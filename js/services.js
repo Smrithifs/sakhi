@@ -476,6 +476,11 @@ function openDetail(id) {
     renderDetailReviews(p.provider_id, p.provider_name);
   }
 
+  // Task 9: recurring-booking UI on the booking card
+  if (typeof task9EnhanceDetail === 'function') task9EnhanceDetail(p);
+  // Task 9: also-booked / similar services section
+  if (typeof task9RenderAlsoBooked === 'function') task9RenderAlsoBooked(p.id, p.category, p.provider_id);
+
   navigate('detail');
 }
 var viewDetail = openDetail; // Backward-compatibility alias

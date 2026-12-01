@@ -210,3 +210,10 @@ providers with trust scores + revoke, safety log, counters).
 Useful one-off queries (verify tables, RLS, triggers, counts, make/remove
 admin, confirm email, verify provider) are saved in
 `docs/USEFUL_QUERIES.sql` — placeholders only, safe to copy-paste.
+
+## Task 9 — Recommendations & Recurring Bookings
+
+Run order addition: `supabase/task9_updates.sql` (or re-run `complete_setup.sql`) → `supabase/grants.sql` → optional `supabase/seed_task9_demo.sql`.
+
+No API key and no Edge Function is needed — recommendations are rule-based
+SQL/Python-free logic and recurring bookings are plain rows.

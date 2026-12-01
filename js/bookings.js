@@ -26,7 +26,7 @@ function friendlyBookingError(err) {
   return (err && err.message) || 'Failed to submit booking.';
 }
 
-async function insertBookingRecord({ serviceId, bookingDate, bookingTime, address, paymentMethod = 'pay_now', paymentStatus = 'paid' }) {
+async function insertBookingRecord({ serviceId, bookingDate, bookingTime, address, paymentMethod = 'pay_now', paymentStatus = 'paid', recurrence = null }) {
   if (!currentUser) throw new Error('Please sign in to book a service.');
   if (!sbReady()) throw new Error('Cannot connect to the server. Please refresh.');
 
@@ -76,7 +76,12 @@ async function insertBookingRecord({ serviceId, bookingDate, bookingTime, addres
       total_price: Number(service.price),
       status: 'pending',
       payment_method: paymentMethod,
-      payment_status: paymentStatus
+      payment_status: paymentStatus,
+      ...(recurrence ? {
+        recurrence_group_id: recurrence.groupId,
+        recurrence_index: recurrence.index,
+        recurrence_total: recurrence.total
+      } : {})
     })
     .select()
     .single();
@@ -247,6 +252,11 @@ async function fetchBookings() {
           status,
           payment_method,
           payment_status,
+          arrived_at,
+          finished_at,
+          recurrence_group_id,
+          recurrence_index,
+          recurrence_total,
           created_at,
           services:service_id (
             service_name,
@@ -282,6 +292,11 @@ async function fetchBookings() {
           status,
           payment_method,
           payment_status,
+          arrived_at,
+          finished_at,
+          recurrence_group_id,
+          recurrence_index,
+          recurrence_total,
           created_at,
           services:service_id (
             service_name,
@@ -632,6 +647,7 @@ function renderBookingCard(b, isProvider) {
           </div>
           <h3 style="font-family:'Playfair Display',serif; font-size:19px; font-weight:800; color:var(--text); margin-top:2px;">
             ${serviceName}
+            ${typeof task9SeriesBadge === 'function' ? task9SeriesBadge(b) : ''}
           </h3>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -667,6 +683,8 @@ function renderBookingCard(b, isProvider) {
       <!-- Actions Area -->
       <div style="display:flex; justify-content:flex-end; gap:10px; align-items:center; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:14px;">
         ${typeof task8BookingExtras === 'function' ? task8BookingExtras(b, isProvider) : ''}
+        ${typeof task9SeriesActions === 'function' ? task9SeriesActions(b, isProvider) : ''}
+        ${!isProvider && typeof task9BookAgain === 'function' ? task9BookAgain(b) : ''}
         ${isProvider ? `
           <!-- Provider Actions -->
           ${b.status === 'pending' ? `
