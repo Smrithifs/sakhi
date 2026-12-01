@@ -306,6 +306,8 @@ async function task9SubmitSeries() {
           address,
           paymentMethod: payNow ? 'pay_now' : 'pay_after_service',
           paymentStatus: payNow ? 'paid' : 'unpaid',
+          packageId: (typeof getSelectedDetailPackagePayload==='function') ? getSelectedDetailPackagePayload().packageId : null,
+          addonIds: (typeof getSelectedDetailPackagePayload==='function') ? getSelectedDetailPackagePayload().addonIds : [],
           recurrence: { groupId, index: i + 1, total: plan.keep.length }
         });
         results.push({ date: plan.keep[i], ok: true });

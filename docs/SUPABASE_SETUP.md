@@ -217,3 +217,7 @@ Run order addition: `supabase/task9_updates.sql` (or re-run `complete_setup.sql`
 
 No API key and no Edge Function is needed — recommendations are rule-based
 SQL/Python-free logic and recurring bookings are plain rows.
+
+## Task 10 — i18n, Packages, Availability & Earnings
+
+Run order: `supabase/task10_updates.sql` (or re-run `complete_setup.sql`) → `supabase/grants.sql` → optional `supabase/seed_task10_demo.sql`.

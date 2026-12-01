@@ -1141,11 +1141,9 @@ html { scroll-behavior: smooth; }
   <div class="lang-switcher">
     <div class="lang-title">🌐 Language</div>
     <div class="lang-grid">
-      <button class="lang-btn active" onclick="switchLang('en', this)">English</button>
-      <button class="lang-btn" onclick="switchLang('hi', this)">हिन्दी</button>
-      <button class="lang-btn" onclick="switchLang('ta', this)">தமிழ்</button>
-      <button class="lang-btn" onclick="switchLang('te', this)">తెలుగు</button>
-      <button class="lang-btn" onclick="switchLang('bn', this)">বাংলা</button>
+      <button class="lang-btn active" onclick="switchLang('en')">English</button>
+      <button class="lang-btn" onclick="switchLang('hi')">हिन्दी</button>
+      <button class="lang-btn" onclick="switchLang('kn')">ಕನ್ನಡ</button>
     </div>
   </div>
 
@@ -1162,7 +1160,7 @@ html { scroll-behavior: smooth; }
 <!-- TOP NAV (Mobile) -->
 <header class="top-nav" id="topNav">
   <div class="logo-text">🌸 Sakhi</div>
-  <div class="top-search">
+  <div style="display:flex;align-items:center;gap:8px;"><select class="form-input" style="width:auto;padding:6px 10px;font-size:12px;" onchange="setLanguage(this.value)" aria-label="Language"><option value="en">EN</option><option value="hi">हिं</option><option value="kn">ಕ</option></select></div><div class="top-search">
     <span>🔍</span>
     <input type="text" id="mobileSearch" placeholder="Search..." oninput="handleSearch(this.value)">
   </div>
@@ -1187,7 +1185,7 @@ html { scroll-behavior: smooth; }
             <a href="#lp-services">Services</a>
             <a href="#lp-providers">For providers</a>
           </div>
-          <div class="lp-nav-cta">
+          <div class="lp-nav-cta"><select class="form-input" style="width:auto;padding:6px 10px;font-size:12px;" onchange="setLanguage(this.value)" aria-label="Language"><option value="en">EN</option><option value="hi">हिं</option><option value="kn">ಕ</option></select>
             <button class="lp-btn-outline" onclick="navigate('login')">Sign In</button>
             <button class="lp-btn-primary" onclick="navigate('signup')">Get Started</button>
           </div>
@@ -1550,6 +1548,17 @@ html { scroll-behavior: smooth; }
   </div>
 </div>
 
+<!-- PACKAGES MANAGER MODAL -->
+<div id="packagesManagerModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:var(--card-radius);max-width:560px;width:100%;max-height:85vh;overflow-y:auto;padding:26px;box-shadow:var(--shadow-lg);border:1.5px solid var(--border);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h3 style="font-family:'Playfair Display',serif;font-size:19px;font-weight:800;margin:0;">📦 Packages &amp; Add-ons</h3>
+      <button onclick="closePackagesModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted);">×</button>
+    </div>
+    <div id="packagesManagerBody"></div>
+  </div>
+</div>
+
 <!-- REVIEW MODAL -->
 <div id="reviewModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; align-items:center; justify-content:center; padding:16px;">
   <div style="background:#fff; border-radius:var(--card-radius); max-width:440px; width:100%; padding:28px; box-shadow:var(--shadow-lg); border:1.5px solid var(--border);">
@@ -1665,13 +1674,6 @@ html { scroll-behavior: smooth; }
 // Services and category discovery data are fetched dynamically
 // from Supabase via js/services.js.
 
-const TRANSLATIONS = {
-  en: { hero:"Find Your Perfect Home Helper Today", sub:"Connect with verified, background-checked helpers for cooking, cleaning, childcare, tutoring and more — right in your neighbourhood.", search:"Search providers...", browse:"Browse Helpers", all:"All Services" },
-  hi: { hero:"आज ही अपना परफेक्ट घरेलू सहायक खोजें", sub:"खाना पकाने, सफाई, बच्चों की देखभाल और अन्य के लिए सत्यापित सहायक से जुड़ें।", search:"सहायक खोजें...", browse:"सहायक देखें", all:"सभी सेवाएं" },
-  ta: { hero:"உங்கள் சிறந்த வீட்டு உதவியாளரை இன்று கண்டுபிடியுங்கள்", sub:"சமையல், சுத்தம், குழந்தை பராமரிப்பு மற்றும் பல சேவைகளுக்கு உங்கள் அருகிலுள்ள நம்பகமான உதவியாளர்களை கண்டறியுங்கள்.", search:"உதவியாளரை தேடு...", browse:"உதவியாளர்களை பார்", all:"அனைத்து சேவைகள்" },
-  te: { hero:"ఈరోజే మీ పర్ఫెక్ట్ గృహ సహాయకుడిని కనుగొనండి", sub:"వంట, శుభ్రత, పిల్లల సంరక్షణ మరియు మరిన్ని సేవలకు ధృవీకరించబడిన సహాయకులను కనుగొనండి.", search:"సహాయకుడిని వెతకండి...", browse:"సహాయకులను చూడండి", all:"అన్ని సేవలు" },
-  bn: { hero:"আজই আপনার নিখুঁত গৃহ সহকারী খুঁজুন", sub:"রান্না, পরিষ্কার, শিশু যত্ন এবং আরও অনেক সেবার জন্য যাচাইকৃত সহকারীদের সাথে যুক্ত হন।", search:"সহকারী খুঁজুন...", browse:"সহকারী দেখুন", all:"সকল সেবা" },
-};
 
 // ===================== STATE =====================
 let currentPage = 'home';
@@ -1679,7 +1681,6 @@ let prevPage = 'home';
 let cart = [];
 let currentCategory = 'All';
 let searchQuery = '';
-let currentLang = 'en';
 let chatOpen = false;
 let checkoutStep = 1;
 let selectedPaymentMethod = 'upi';
@@ -2050,7 +2051,9 @@ async function processCartCheckout() {
         bookingTime: item.bookingTime || '10:00 AM – 12:00 PM',
         address: item.address || 'Service Location',
         paymentMethod: paymentMethod,
-        paymentStatus: paymentStatus
+        paymentStatus: paymentStatus,
+        packageId: item.packageId || null,
+        addonIds: item.addonIds || []
       });
       successfulIds.push(item.id);
       createdBookings.push(created);
@@ -2090,30 +2093,6 @@ function updateStepUI() {
   }
 }
 
-// ===================== LANGUAGE =====================
-function switchLang(lang, btn) {
-  currentLang = lang;
-  document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  const t = TRANSLATIONS[lang];
-  // Update hero text
-  const heroH1 = document.querySelector('.hero h1');
-  if(heroH1) {
-    const words = t.hero.split(' ');
-    const half = Math.ceil(words.length / 2);
-    heroH1.innerHTML = words.slice(0,half).join(' ') + ' <span>' + words.slice(half).join(' ') + '</span>';
-  }
-  const heroP = document.getElementById('heroSubtitle');
-  if(heroP) heroP.textContent = t.sub;
-  // Update placeholders
-  const s1 = document.getElementById('sidebarSearch');
-  if(s1) s1.placeholder = t.search;
-  const s2 = document.getElementById('mobileSearch');
-  if(s2) s2.placeholder = t.search;
-  // Update browse title
-  renderBrowseGrid();
-  showToast('🌐', `Language changed!`);
-}
 
 // ===================== TOAST =====================
 function showToast(icon, msg) {
@@ -2215,13 +2194,15 @@ function sendChatMsg(msg) {
   document.getElementById('chatInput').value = '';
 }
 </script>
-<script src="js/vendor/supabase.js?v=12"></script>
-<script src="js/supabase-config.js?v=12"></script>
-<script src="js/auth.js?v=12"></script>
-<script src="js/services.js?v=12"></script>
-<script src="js/bookings.js?v=12"></script>
-<script src="js/reviews.js?v=12"></script>
-<script src="js/task8.js?v=12"></script>
-<script src="js/task9.js?v=12"></script>
+<script src="js/vendor/supabase.js?v=13"></script>
+<script src="js/supabase-config.js?v=13"></script>
+<script src="js/auth.js?v=13"></script>
+<script src="js/services.js?v=13"></script>
+<script src="js/bookings.js?v=13"></script>
+<script src="js/reviews.js?v=13"></script>
+<script src="js/task8.js?v=13"></script>
+<script src="js/task9.js?v=13"></script>
+<script src="js/i18n.js?v=13"></script>
+<script src="js/task10.js?v=13"></script>
 </body>
 </html>

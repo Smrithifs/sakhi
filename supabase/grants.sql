@@ -31,3 +31,7 @@ GRANT SELECT ON public.provider_trust_scores TO anon, authenticated;
 
 -- ── Task 9 grants ──
 GRANT EXECUTE ON FUNCTION public.also_booked(UUID, INTEGER) TO anon, authenticated;
+
+-- ── Task 10 grants ──
+GRANT SELECT ON public.service_packages, public.service_addons, public.provider_availability, public.provider_time_off TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.service_packages, public.service_addons, public.provider_availability, public.provider_time_off TO authenticated;

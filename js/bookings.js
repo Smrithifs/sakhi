@@ -26,7 +26,7 @@ function friendlyBookingError(err) {
   return (err && err.message) || 'Failed to submit booking.';
 }
 
-async function insertBookingRecord({ serviceId, bookingDate, bookingTime, address, paymentMethod = 'pay_now', paymentStatus = 'paid', recurrence = null }) {
+async function insertBookingRecord({ serviceId, bookingDate, bookingTime, address, paymentMethod = 'pay_now', paymentStatus = 'paid', recurrence = null, packageId = null, addonIds = [] }) {
   if (!currentUser) throw new Error('Please sign in to book a service.');
   if (!sbReady()) throw new Error('Cannot connect to the server. Please refresh.');
 
@@ -77,6 +77,8 @@ async function insertBookingRecord({ serviceId, bookingDate, bookingTime, addres
       status: 'pending',
       payment_method: paymentMethod,
       payment_status: paymentStatus,
+      ...(packageId ? { package_id: packageId } : {}),
+      ...(addonIds && addonIds.length ? { addon_ids: addonIds } : {}),
       ...(recurrence ? {
         recurrence_group_id: recurrence.groupId,
         recurrence_index: recurrence.index,
@@ -257,6 +259,7 @@ async function fetchBookings() {
           recurrence_group_id,
           recurrence_index,
           recurrence_total,
+          price_breakdown,
           created_at,
           services:service_id (
             service_name,
@@ -297,6 +300,7 @@ async function fetchBookings() {
           recurrence_group_id,
           recurrence_index,
           recurrence_total,
+          price_breakdown,
           created_at,
           services:service_id (
             service_name,
@@ -675,6 +679,7 @@ function renderBookingCard(b, isProvider) {
         <div>
           <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase;">💰 Total Amount</div>
           <div style="font-size:16px; font-weight:800; color:var(--primary); margin-top:2px;">₹${Number(b.total_price) || 0}</div>
+          ${b.price_breakdown ? `<div style="font-size:11px;color:var(--text-muted);margin-top:3px;">📦 ${escapeHTML(b.price_breakdown.base_label || 'Package')}${(b.price_breakdown.addons||[]).length ? ' + ' + b.price_breakdown.addons.map(a=>escapeHTML(a.name)).join(', ') : ''}</div>` : ''}
         </div>
       </div>
 

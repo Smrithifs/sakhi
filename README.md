@@ -307,3 +307,11 @@ Admins (rows in `public.admin_users`) see a 🛠️ Admin badge and an **Admin D
 - **Recurring bookings**: "Repeat weekly" on the booking card — pick weekdays + weeks, preview dates, conflict pre-check drops booked slots, sequential inserts share a `recurrence_group_id` with per-date results; series badges and cancel-all/confirm-all actions on the bookings page.
 
 > Limitations: recommendations are rule-based, not ML; recurring bookings are individual bookings linked by a series id — not a subscription; demo payment only, no real money.
+
+### Task 10 — i18n, Packages, Availability & Earnings
+
+- **Multi-language UI**: English / हिन्दी / ಕನ್ನಡ via `js/i18n.js` dictionary + `data-i18n` attributes, persisted in localStorage, reachable on landing/mobile.
+- **Packages & add-ons**: providers bundle fixed-price packages and add-ons per service; customers see a live price breakdown; DB recomputes `total_price`/`price_breakdown` server-side.
+- **Availability calendar**: providers set weekly slot availability + days off; booking slots are filtered client-side and enforced by a DB trigger; earnings chart (SVG, paid vs unpaid) on the provider profile.
+
+> Limitations: translations are UI-only and should be reviewed by a native speaker; availability is slot-based, not a full calendar sync; packages are fixed-price bundles; demo payment only.

@@ -354,6 +354,7 @@ function providerCard(p) {
         <div class="card-avatar" style="animation-delay:${Math.random() * 2}s; position:relative; z-index:0;">${p.emoji}</div>
         ${p.verified ? '<div class="verified-badge" style="z-index:2;">✔ Verified</div>' : ''}
         ${typeof getTrustBadge === 'function' ? getTrustBadge(p.provider_id) : ''}
+        ${typeof getServicePackageChipHTML === 'function' ? getServicePackageChipHTML(p.id) : ''}
       </div>
       <div class="card-body">
         <div class="card-name" title="${safeName}">${safeName}</div>
@@ -437,7 +438,7 @@ function openDetail(id) {
       <div class="booking-price">₹${Number(p.price) || 0} <span>/ hour</span></div>
       <div class="form-group">
         <label class="form-label">📅 Booking Date</label>
-        <input type="date" class="form-input" id="bookDate" min="${new Date().toISOString().split('T')[0]}" required>
+        <input type="date" class="form-input" id="bookDate" min="${new Date().toISOString().split('T')[0]}" required onchange="task10UpdateDetailSlots('${p.provider_id}', this.value)">
       </div>
       <div class="form-group">
         <label class="form-label">⏰ Preferred Time Slot</label>
@@ -466,6 +467,7 @@ function openDetail(id) {
           </label>
         </div>
       </div>
+      <div id="detailSlotNotice" style="display:none;font-size:12px;color:#e65100;margin-bottom:8px;font-weight:600;"></div>
       <button class="book-btn" id="confirmBookingBtn" onclick="submitBooking('${p.id}')">⚡ Confirm Booking</button>
       <button class="add-cart-btn" onclick="addToCart('${p.id}')">🛒 Add to Cart</button>
     `;
@@ -477,6 +479,12 @@ function openDetail(id) {
   }
 
   // Task 9: recurring-booking UI on the booking card
+  if (typeof fetchAllPackagesAndAddons === 'function') {
+    fetchAllPackagesAndAddons().then(() => {
+      if (typeof task10RenderPackageSelector === 'function') task10RenderPackageSelector(p);
+      if (typeof task10UpdateDetailSlots === 'function') task10UpdateDetailSlots(p.provider_id, document.getElementById('bookDate')?.value || '');
+    }).catch(() => {});
+  }
   if (typeof task9EnhanceDetail === 'function') task9EnhanceDetail(p);
   // Task 9: also-booked / similar services section
   if (typeof task9RenderAlsoBooked === 'function') task9RenderAlsoBooked(p.id, p.category, p.provider_id);
@@ -495,7 +503,7 @@ function addToCart(id) {
     return;
   }
 
-  cart.push({ ...p });
+  cart.push({ ...p, packageId: (typeof detailPackageSelection!=='undefined'&&detailPackageSelection&&detailPackageSelection.serviceId===p.id)?detailPackageSelection.packageId||null:null, addonIds: (typeof detailPackageSelection!=='undefined'&&detailPackageSelection&&detailPackageSelection.serviceId===p.id)?[...(detailPackageSelection.addonIds||[])]:[] });
   updateCartBadge();
   showToast('✅', `${p.service_name} added to cart!`);
 }

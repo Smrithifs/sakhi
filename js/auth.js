@@ -549,7 +549,7 @@ function renderProfilePage() {
                   <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:6px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
                       <span style="font-weight:800;font-size:15px;color:var(--primary);">₹${Number(s.price) || 0}/hr</span>
-                      <button onclick="openDetail('${s.id}')" style="background:#fff;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text);">Preview</button>
+                      <button onclick="openDetail('${s.id}')" style="background:#fff;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;color:var(--text);">Preview</button> ${typeof task10PkgButton === 'function' ? task10PkgButton(s.id) : ''}
                     </div>
                     <div style="display:flex;gap:6px;">
                       <button onclick="openServiceModal('${s.id}')" style="flex:1;background:#fff;border:1.5px solid var(--border);border-radius:8px;padding:6px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text);font-family:'DM Sans',sans-serif;">
@@ -615,6 +615,7 @@ function renderProfilePage() {
 
     ${typeof shouldShowAdminUI === 'function' && shouldShowAdminUI(isAdminUser, isAdminResolved) ? '<div id="profileAdminMount" style="margin-bottom:24px;"></div>' : ''}
 
+    ${typeof task10ProfileWidgetsHTML === 'function' && userRole === 'provider' ? task10ProfileWidgetsHTML() : ''}
     ${typeof task8EmergencyContactCard === 'function' ? task8EmergencyContactCard() : ''}
     ${typeof task8VerificationCard === 'function' ? task8VerificationCard() : ''}
 
@@ -645,6 +646,7 @@ function renderProfilePage() {
   `;
 
   // Mount the admin dashboard inside the profile page (admins only)
+  if (typeof task10MountProfileWidgets === 'function') task10MountProfileWidgets();
   const adminMount = document.getElementById('profileAdminMount');
   if (adminMount && typeof renderAdminPage === 'function') {
     renderAdminPage(adminMount);

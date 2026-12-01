@@ -82,3 +82,26 @@ FROM public.bookings
 WHERE recurrence_group_id IS NOT NULL
 GROUP BY recurrence_group_id
 ORDER BY max(created_at) DESC;
+
+-- 13. Task 10 checks: new tables/columns exist
+SELECT 'service_packages', to_regclass('public.service_packages') IS NOT NULL
+UNION ALL SELECT 'service_addons', to_regclass('public.service_addons') IS NOT NULL
+UNION ALL SELECT 'provider_availability', to_regclass('public.provider_availability') IS NOT NULL
+UNION ALL SELECT 'provider_time_off', to_regclass('public.provider_time_off') IS NOT NULL
+UNION ALL SELECT 'bookings.package_id', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='package_id')
+UNION ALL SELECT 'bookings.addon_ids', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='addon_ids')
+UNION ALL SELECT 'bookings.price_breakdown', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='price_breakdown');
+
+-- 14. List a provider's availability
+SELECT weekday, slot FROM public.provider_availability
+WHERE provider_id = '<provider uuid>' ORDER BY weekday, slot;
+
+-- 15. Monthly earnings per provider (completed bookings)
+SELECT provider_id,
+       to_char(booking_date::date, 'YYYY-MM') AS month,
+       sum(total_price) AS earnings,
+       count(*) AS bookings
+FROM public.bookings
+WHERE status = 'completed'
+GROUP BY provider_id, to_char(booking_date::date, 'YYYY-MM')
+ORDER BY provider_id, month;
