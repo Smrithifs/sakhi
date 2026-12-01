@@ -262,6 +262,12 @@ async function fetchBookings() {
           recurrence_index,
           recurrence_total,
           price_breakdown,
+          platform_fee,
+          fee_pct,
+          commission_pct,
+          commission_amount,
+          provider_net,
+          customer_total,
           created_at,
           services:service_id (
             service_name,
@@ -303,6 +309,12 @@ async function fetchBookings() {
           recurrence_index,
           recurrence_total,
           price_breakdown,
+          platform_fee,
+          fee_pct,
+          commission_pct,
+          commission_amount,
+          provider_net,
+          customer_total,
           created_at,
           services:service_id (
             service_name,
@@ -680,7 +692,8 @@ function renderBookingCard(b, isProvider) {
         </div>
         <div>
           <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase;">💰 Total Amount</div>
-          <div style="font-size:16px; font-weight:800; color:var(--primary); margin-top:2px;">₹${Number(b.total_price) || 0}</div>
+          <div style="font-size:16px; font-weight:800; color:var(--primary); margin-top:2px;">₹${Number(b.customer_total != null ? b.customer_total : b.total_price) || 0}</div>
+          ${b.platform_fee != null && Number(b.platform_fee) > 0 ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">+₹${Number(b.platform_fee)} platform fee</div>` : ''}
           ${b.price_breakdown ? `<div style="font-size:11px;color:var(--text-muted);margin-top:3px;">📦 ${escapeHTML(b.price_breakdown.base_label || 'Package')}${(b.price_breakdown.addons||[]).length ? ' + ' + b.price_breakdown.addons.map(a=>escapeHTML(a.name)).join(', ') : ''}</div>` : ''}
         </div>
       </div>
@@ -690,6 +703,7 @@ function renderBookingCard(b, isProvider) {
       <!-- Actions Area -->
       <div style="display:flex; justify-content:flex-end; gap:10px; align-items:center; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:14px;">
         ${typeof task8BookingExtras === 'function' ? task8BookingExtras(b, isProvider) : ''}
+        ${isProvider && b.provider_net != null ? `<div style="font-size:11.5px;color:#2e7d32;font-weight:700;margin-top:4px;">💰 You earn ₹${Number(b.provider_net)} after Sakhi fee (${Number(b.commission_pct) || 0}%)</div>` : ''}
         ${typeof task9SeriesActions === 'function' ? task9SeriesActions(b, isProvider) : ''}
         ${!isProvider && typeof task9BookAgain === 'function' ? task9BookAgain(b) : ''}
         ${isProvider ? `

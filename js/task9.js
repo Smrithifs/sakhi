@@ -238,7 +238,14 @@ function rbRefresh() {
     const dt = parseLocalDate(d);
     return `${WEEKDAY_NAMES[dt.getDay()]} ${dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
   }).join(', ') + (rbState.dates.length > 8 ? ` +${rbState.dates.length - 8} more` : '');
-  preview.innerHTML = `<strong>${rbState.dates.length} bookings</strong> · est. total <strong>₹${total}</strong><br>${labels}`;
+  let feeLine = '';
+  if (typeof estimateFees === 'function') {
+    const per = estimateFees({ servicePrice: rbState.price, recurring: true, plan: 'free' });
+    const single = estimateFees({ servicePrice: rbState.price, recurring: false, plan: 'free' });
+    const saved = Math.round((single.platform_fee - per.platform_fee) * rbState.dates.length * 100) / 100;
+    feeLine = `<br><span style="color:var(--primary);font-weight:600;">+ ₹${per.platform_fee} fee/booking → total ₹${rbState.dates.length * per.customer_total}</span>${saved > 0 ? ` · <span style="color:#2e7d32;">save ₹${saved} in fees</span>` : ''}`;
+  }
+  preview.innerHTML = `<strong>${rbState.dates.length} bookings</strong> · est. total <strong>₹${total}</strong>${feeLine}<br>${labels}`;
   if (btn) btn.disabled = false;
 }
 // Refresh preview when the shared date field changes

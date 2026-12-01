@@ -315,3 +315,13 @@ Admins (rows in `public.admin_users`) see a 🛠️ Admin badge and an **Admin D
 - **Availability calendar**: providers set weekly slot availability + days off; booking slots are filtered client-side and enforced by a DB trigger; earnings chart (SVG, paid vs unpaid) on the provider profile.
 
 > Limitations: translations are UI-only and should be reviewed by a native speaker; availability is slot-based, not a full calendar sync; packages are fixed-price bundles; demo payment only.
+
+### Task 11 — Business model (fictional, demo only)
+
+- **Customer platform fee**: ~3% single / ~1.5% recurring (min ₹5, max ₹29), computed by DB trigger; shown as estimate in breakdowns and demo payment totals.
+- **Provider commission**: 12% Free / 8% Pro on completed value; provider cards show "You earn ₹X after Sakhi fee".
+- **Sakhi Pro**: ₹299/mo demo plan — lower commission, Pro badge, 1 free boost, priority.
+- **Featured listings**: ₹99/week demo boost (free once for Pro); Featured chip + top sort.
+- **Net earnings**: Gross/Net toggle on provider earnings chart; admin Revenue tab with monthly table + chart and fee-settings form.
+
+> Limitations: demo payments only, no real money; no tax/GST handling; commission applies per booking (not only completed in the ledger view); subscriptions are not auto-renewed; fees are fictional.

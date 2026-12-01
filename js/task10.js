@@ -703,7 +703,7 @@ function aggregateProviderEarnings(bookings, mode = 'months', nowDate = new Date
       const ms = parts.date.getTime();
       const target = buckets.find(bk => ms >= bk.startMs && ms < bk.endMs);
       if (target) {
-        const amt = Number(b.total_price) || 0;
+        const amt = (typeof task11EarningsValue === 'function') ? task11EarningsValue(b, (typeof earningsMeasure !== 'undefined' ? earningsMeasure : 'net')) : (Number(b.total_price) || 0);
         if (b.payment_status === 'paid') target.paid += amt;
         else target.unpaid += amt;
         target.total += amt;
@@ -727,7 +727,7 @@ function aggregateProviderEarnings(bookings, mode = 'months', nowDate = new Date
       const key = `${parts.year}-${String(parts.month).padStart(2, '0')}`;
       const target = bucketMap[key];
       if (target) {
-        const amt = Number(b.total_price) || 0;
+        const amt = (typeof task11EarningsValue === 'function') ? task11EarningsValue(b, (typeof earningsMeasure !== 'undefined' ? earningsMeasure : 'net')) : (Number(b.total_price) || 0);
         if (b.payment_status === 'paid') target.paid += amt;
         else target.unpaid += amt;
         target.total += amt;
@@ -788,6 +788,8 @@ function task10SetEarningsMode(mode) {
   if (profileMount && currentPage === 'profile') task10RenderEarningsWidget(profileMount, userBookings, bookingsLoading);
 }
 
+var earningsMeasure = 'net';
+function task10SetEarningsMeasure(m) { earningsMeasure = m; if (typeof userBookings !== 'undefined') task10RenderEarningsWidget(document.getElementById('erMount'), userBookings, false); }
 function task10RenderEarningsHTML(bookings, loading) {
   if (loading) {
     return `<div class="er-card"><div class="sk-line" style="height:160px;"></div></div>`;
@@ -830,6 +832,8 @@ function task10RenderEarningsHTML(bookings, loading) {
           </div>
         </div>
         <div class="er-toggle">
+          <button type="button" class="filter-chip ${earningsMeasure === 'net' ? 'active' : ''}" onclick="task10SetEarningsMeasure('net')">Net</button>
+          <button type="button" class="filter-chip ${earningsMeasure === 'gross' ? 'active' : ''}" onclick="task10SetEarningsMeasure('gross')">Gross</button>
           <button type="button" class="filter-chip ${earningsChartMode === 'months' ? 'active' : ''}" onclick="task10SetEarningsMode('months')">${_esc(_t10('last_6_months'))}</button>
           <button type="button" class="filter-chip ${earningsChartMode === 'weeks' ? 'active' : ''}" onclick="task10SetEarningsMode('weeks')">${_esc(_t10('last_8_weeks'))}</button>
         </div>
@@ -889,6 +893,11 @@ function task10RenderEarningsHTML(bookings, loading) {
   `;
 }
 
+function task10EarningsToggleHTML() {
+  return `<div style="display:flex;gap:6px;margin-bottom:10px;">
+    <button class="filter-chip ${earningsMeasure==='net'?'active':''}" onclick="task10SetEarningsMeasure('net')">Net</button>
+    <button class="filter-chip ${earningsMeasure==='gross'?'active':''}" onclick="task10SetEarningsMeasure('gross')">Gross</button></div>`;
+}
 function task10RenderEarningsWidget(mountEl, bookings, loading) {
   if (!mountEl) return;
   mountEl.innerHTML = task10RenderEarningsHTML(bookings, loading);

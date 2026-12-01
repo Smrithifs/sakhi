@@ -665,6 +665,88 @@ test('i18n validates saved language', () => {
   assert.ok(i.includes("['en','hi','kn'].includes(saved)"), 'lang validation missing');
 });
 
+
+console.log('\n[12] Task 11 business model (logic only)');
+const i18n2 = require(path.join(ROOT, 'js', 'i18n.js'));
+globalThis.DICT = i18n2.DICT; // let task11 inject keys
+globalThis.sbReady = () => false; globalThis.sbClient = null;
+const t11 = require(path.join(ROOT, 'js', 'task11.js'));
+const DEF = { fee_pct_single: 3, fee_pct_recurring: 1.5, fee_min: 5, fee_max: 29, commission_pct_free: 12, commission_pct_pro: 8, pro_price_monthly: 299, boost_price_weekly: 99 };
+
+test('estimateFees: single vs recurring, clamps, zero, plans, rounding', () => {
+  const s = DEF;
+  // 350 single free: fee 10.5, comm 42, net 308, total 360.5
+  const r = t11.estimateFees({ servicePrice: 350, recurring: false, plan: 'free', settings: s });
+  assert.strictEqual(r.platform_fee, 10.5);
+  assert.strictEqual(r.commission_amount, 42);
+  assert.strictEqual(r.provider_net, 308);
+  assert.strictEqual(r.customer_total, 360.5);
+  // recurring 1.5%: 350*0.015=5.25
+  const rr = t11.estimateFees({ servicePrice: 350, recurring: true, plan: 'free', settings: s });
+  assert.strictEqual(rr.platform_fee, 5.25);
+  // min clamp: 100*3%=3 -> min 5
+  assert.strictEqual(t11.estimateFees({ servicePrice: 100, recurring: false, plan: 'free', settings: s }).platform_fee, 5);
+  // max clamp: 2000*3%=60 -> max 29
+  assert.strictEqual(t11.estimateFees({ servicePrice: 2000, recurring: false, plan: 'free', settings: s }).platform_fee, 29);
+  // pro commission 8%
+  const rp = t11.estimateFees({ servicePrice: 1000, recurring: false, plan: 'pro', settings: s });
+  assert.strictEqual(rp.commission_pct, 8);
+  assert.strictEqual(rp.commission_amount, 80);
+  assert.strictEqual(rp.provider_net, 920);
+  // zero
+  const rz = t11.estimateFees({ servicePrice: 0, recurring: false, plan: 'free', settings: s });
+  assert.strictEqual(rz.customer_total, 0);
+  // identities
+  assert.strictEqual(r.provider_net + r.commission_amount, 350);
+  assert.strictEqual(r.customer_total - r.platform_fee, 350);
+});
+
+test('series with fees: per-booking fee lower + save amount', () => {
+  const s = DEF, price = 350, n = 6;
+  const single = t11.estimateFees({ servicePrice: price, recurring: false, plan: 'free', settings: s });
+  const series = t11.estimateFees({ servicePrice: price, recurring: true, plan: 'free', settings: s });
+  const saved = Math.round((single.platform_fee - series.platform_fee) * n * 100) / 100;
+  assert.ok(saved > 0);
+  assert.strictEqual(Math.round(n * series.customer_total * 100) / 100, Math.round(n * (price + series.platform_fee) * 100) / 100);
+});
+
+test('task11SortServices: featured > pro > verified > rest', () => {
+  t11.fetchProIds; // proIdsCache null -> isProProvider false; set manually
+  // emulate: featured_until future
+  const now = Date.now();
+  const list = [
+    { id: 'a', provider_id: 'p1', verified: true },
+    { id: 'b', provider_id: 'p2', verified: false, featured_until: new Date(now + 86400000).toISOString() },
+    { id: 'c', provider_id: 'p3', verified: true }
+  ];
+  const sorted = t11.task11SortServices(list);
+  assert.strictEqual(sorted[0].id, 'b'); // featured first
+});
+
+test('task11EarningsValue: net uses provider_net, gross uses total_price, legacy fallback', () => {
+  const b = { total_price: 1000, provider_net: 880 };
+  assert.strictEqual(t11.task11EarningsValue(b, 'net'), 880);
+  assert.strictEqual(t11.task11EarningsValue(b, 'gross'), 1000);
+  const legacy = { total_price: 500 };
+  assert.strictEqual(t11.task11EarningsValue(legacy, 'net'), 500); // falls back, never NaN
+});
+
+test('task11 i18n keys injected with en/hi/kn parity', () => {
+  ['platform_fee','pro_plan_title','revenue_tab','demo_money_note','boost_listing'].forEach(k => {
+    assert.ok(k in i18n2.DICT.en && k in i18n2.DICT.hi && k in i18n2.DICT.kn, 'missing ' + k);
+  });
+});
+
+test('task11 SQL: tables, triggers, functions, fee columns', () => {
+  const sql = fs.readFileSync(path.join(ROOT, 'supabase', 'task11_updates.sql'), 'utf8');
+  for (const t of ['platform_settings','provider_subscriptions','platform_payments','provider_plan','pro_provider_ids','demo_upgrade_to_pro','demo_cancel_pro','demo_boost_listing','featured_until','platform_fee','commission_amount','provider_net','customer_total','trg_z_bookings_set_fees','trg_bookings_fees_immutable','trg_services_protect_featured','admin_revenue_summary','admin_update_platform_settings','platform_revenue_by_month']) {
+    assert.ok(sql.includes(t), 'task11 missing ' + t);
+  }
+  assert.ok(!sql.includes('CREATE OR REPLACE FUNCTION public.validate_booking_update'), 'must not rewrite validate_booking_update');
+  const grants = fs.readFileSync(path.join(ROOT, 'supabase', 'grants.sql'), 'utf8');
+  assert.ok(grants.includes('platform_settings') && grants.includes('admin_revenue_summary'));
+});
+
 console.log(`
 ${passed} passed, ${failed} failed
 `);

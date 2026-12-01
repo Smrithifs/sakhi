@@ -1311,6 +1311,25 @@ html { scroll-behavior: smooth; }
     </section>
 
     <section class="lp-section" id="lp-providers" aria-labelledby="lp-prov-title">
+      <!-- FAIR PRICING (Task 11) -->
+      <div class="section" id="fairPricing" style="padding-top:0;">
+        <div class="section-header"><h2 class="section-title">Fair <span>pricing</span></h2></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;">
+          <div class="card-radius" style="background:#fff;border:1.5px solid var(--border);padding:22px;">
+            <div style="font-weight:700;font-size:14.5px;margin-bottom:6px;">Small platform fee</div>
+            <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">Customers pay a small fee — lower on weekly series. Providers keep most of every booking.</div>
+          </div>
+          <div class="card-radius" style="background:#fff;border:1.5px solid var(--border);padding:22px;">
+            <div style="font-weight:700;font-size:14.5px;margin-bottom:6px;">Low commission</div>
+            <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">12% on Free, 8% on Pro. Optional Pro plan adds a badge, a free boost and priority.</div>
+          </div>
+          <div class="card-radius" style="background:#fff;border:1.5px solid var(--border);padding:22px;">
+            <div style="font-weight:700;font-size:14.5px;margin-bottom:6px;">Demo only</div>
+            <div style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">All fees are fictional — no real money moves anywhere in Sakhi.</div>
+          </div>
+        </div>
+      </div>
+
       <div class="lp-cta-band lp-reveal">
         <div style="font-size:44px;margin-bottom:10px;">🔧</div>
         <h2 id="lp-prov-title">Offer your services on Sakhi</h2>
@@ -2192,15 +2211,16 @@ function sendChatMsg(msg) {
   document.getElementById('chatInput').value = '';
 }
 </script>
-<script src="js/vendor/supabase.js?v=13"></script>
-<script src="js/supabase-config.js?v=13"></script>
-<script src="js/auth.js?v=13"></script>
-<script src="js/services.js?v=13"></script>
-<script src="js/bookings.js?v=13"></script>
-<script src="js/reviews.js?v=13"></script>
-<script src="js/task8.js?v=13"></script>
-<script src="js/task9.js?v=13"></script>
-<script src="js/i18n.js?v=13"></script>
-<script src="js/task10.js?v=13"></script>
+<script src="js/vendor/supabase.js?v=14"></script>
+<script src="js/supabase-config.js?v=14"></script>
+<script src="js/auth.js?v=14"></script>
+<script src="js/services.js?v=14"></script>
+<script src="js/bookings.js?v=14"></script>
+<script src="js/reviews.js?v=14"></script>
+<script src="js/task8.js?v=14"></script>
+<script src="js/task9.js?v=14"></script>
+<script src="js/i18n.js?v=14"></script>
+<script src="js/task10.js?v=14"></script>
+<script src="js/task11.js?v=14"></script>
 </body>
 </html>

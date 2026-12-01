@@ -402,7 +402,7 @@ async function renderAdminPage(rootEl) {
       <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px;">Demo admin — real security is enforced by Row Level Security, not this hidden menu.</p>
       <div id="adminCounters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:20px;"></div>
       <div style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;">
-        ${['pending','reviewed','providers','safety'].map(t => `<button class="filter-chip ${adminTab===t?'active':''}" onclick="adminSetTab('${t}')">${{pending:'⏳ Pending',reviewed:'📋 Reviewed',providers:'🔧 Providers',safety:'🛡️ Safety Log'}[t]}</button>`).join('')}
+        ${['pending','reviewed','providers','safety','revenue'].map(t => `<button class="filter-chip ${adminTab===t?'active':''}" onclick="adminSetTab('${t}')">${{pending:'⏳ Pending',reviewed:'📋 Reviewed',providers:'🔧 Providers',safety:'🛡️ Safety Log',revenue:'💰 Revenue'}[t]}</button>`).join('')}
       </div>
       <div id="adminContent"><div style="text-align:center;padding:40px;color:var(--text-muted);">Loading…</div></div>
     </div>`;
@@ -472,6 +472,10 @@ async function loadAdminTab() {
         ${p.is_verified ? `<button class="lp-btn-outline" style="padding:6px 12px;font-size:12px;color:#c62828;border-color:#c62828;" onclick="adminRevoke('${p.id}')">Revoke</button>` : ''}
       </div>`;
     }).join('') : '<p style="color:var(--text-muted);text-align:center;padding:30px;">No providers.</p>';
+  } else if (adminTab === 'revenue') {
+    const rm = document.getElementById('adminContent');
+    if (rm && typeof task11RenderRevenueTab === 'function') { task11RenderRevenueTab(rm); return; }
+    box.innerHTML = adminErr('Revenue unavailable.'); return;
   } else if (adminTab === 'safety') {
     const { data, error } = await sbTimeout(sbClient.from('safety_events').select('id, booking_id, user_id, event_type, created_at').order('created_at', { ascending: false }).limit(50), 10000);
     if (error) { box.innerHTML = adminErr(error.message); return; }

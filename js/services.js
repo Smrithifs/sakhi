@@ -355,6 +355,8 @@ function providerCard(p) {
         ${p.verified ? '<div class="verified-badge" style="z-index:2;">✔ Verified</div>' : ''}
         ${typeof getTrustBadge === 'function' ? getTrustBadge(p.provider_id) : ''}
         ${typeof getServicePackageChipHTML === 'function' ? getServicePackageChipHTML(p.id) : ''}
+        ${typeof task11ProBadge === 'function' ? task11ProBadge(p.provider_id) : ''}
+        ${typeof task11FeaturedChip === 'function' ? task11FeaturedChip(p) : ''}
       </div>
       <div class="card-body">
         <div class="card-name" title="${safeName}">${safeName}</div>

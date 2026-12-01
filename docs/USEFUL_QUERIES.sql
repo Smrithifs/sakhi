@@ -105,3 +105,30 @@ FROM public.bookings
 WHERE status = 'completed'
 GROUP BY provider_id, to_char(booking_date::date, 'YYYY-MM')
 ORDER BY provider_id, month;
+
+-- 16. Task 11 checks: tables/functions/columns exist
+SELECT 'platform_settings', to_regclass('public.platform_settings') IS NOT NULL
+UNION ALL SELECT 'provider_subscriptions', to_regclass('public.provider_subscriptions') IS NOT NULL
+UNION ALL SELECT 'platform_payments', to_regclass('public.platform_payments') IS NOT NULL
+UNION ALL SELECT 'provider_plan()', to_regprocedure('public.provider_plan(uuid)') IS NOT NULL
+UNION ALL SELECT 'demo_upgrade_to_pro()', to_regprocedure('public.demo_upgrade_to_pro()') IS NOT NULL
+UNION ALL SELECT 'bookings.platform_fee', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='platform_fee')
+UNION ALL SELECT 'bookings.provider_net', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='bookings' AND column_name='provider_net')
+UNION ALL SELECT 'services.featured_until', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='services' AND column_name='featured_until');
+
+-- 17. Platform revenue by month (admin view is function-gated; this shows raw view to postgres role)
+SELECT * FROM public.platform_revenue_by_month ORDER BY month DESC;
+
+-- 18. A provider's plan
+SELECT provider_id, plan, expires_at FROM public.provider_subscriptions;
+SELECT public.provider_plan('<provider uuid>') AS plan;
+
+-- 19. Make a provider Pro manually (demo)
+INSERT INTO public.provider_subscriptions (provider_id, plan, started_at, expires_at)
+VALUES ('<provider uuid>', 'pro', now(), now() + interval '30 days')
+ON CONFLICT (provider_id) DO UPDATE SET plan='pro', expires_at=EXCLUDED.expires_at;
+
+-- 20. Read / reset platform settings
+SELECT * FROM public.platform_settings;
+UPDATE public.platform_settings SET fee_pct_single=3, fee_pct_recurring=1.5, fee_min=5, fee_max=29,
+  commission_pct_free=12, commission_pct_pro=8, pro_price_monthly=299, boost_price_weekly=99 WHERE id=1;

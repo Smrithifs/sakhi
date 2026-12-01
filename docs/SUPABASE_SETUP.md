@@ -221,3 +221,10 @@ SQL/Python-free logic and recurring bookings are plain rows.
 ## Task 10 — i18n, Packages, Availability & Earnings
 
 Run order: `supabase/task10_updates.sql` (or re-run `complete_setup.sql`) → `supabase/grants.sql` → optional `supabase/seed_task10_demo.sql`.
+
+## Task 11 — Business model (demo fees)
+
+Run order: `supabase/task11_updates.sql` (or re-run `complete_setup.sql`) → `supabase/grants.sql` → optional `supabase/seed_task11_demo.sql`.
+
+All fees/commission are computed by DB triggers; client shows estimates only.
+Demo payments only — no real money. Admin revenue tab lives in Profile → Admin Dashboard.

@@ -35,3 +35,15 @@ GRANT EXECUTE ON FUNCTION public.also_booked(UUID, INTEGER) TO anon, authenticat
 -- ── Task 10 grants ──
 GRANT SELECT ON public.service_packages, public.service_addons, public.provider_availability, public.provider_time_off TO anon, authenticated;
 GRANT INSERT, UPDATE, DELETE ON public.service_packages, public.service_addons, public.provider_availability, public.provider_time_off TO authenticated;
+
+-- ── Task 11 grants ──
+GRANT SELECT ON public.platform_settings TO anon, authenticated;
+GRANT SELECT ON public.provider_subscriptions TO authenticated;
+GRANT SELECT ON public.platform_payments TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_update_platform_settings(NUMERIC,NUMERIC,NUMERIC,NUMERIC,NUMERIC,NUMERIC,NUMERIC,NUMERIC) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.provider_plan(UUID) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.pro_provider_ids() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.demo_upgrade_to_pro() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.demo_cancel_pro() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.demo_boost_listing(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_revenue_summary(INTEGER) TO authenticated;
