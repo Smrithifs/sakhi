@@ -132,3 +132,21 @@ ON CONFLICT (provider_id) DO UPDATE SET plan='pro', expires_at=EXCLUDED.expires_
 SELECT * FROM public.platform_settings;
 UPDATE public.platform_settings SET fee_pct_single=3, fee_pct_recurring=1.5, fee_min=5, fee_max=29,
   commission_pct_free=12, commission_pct_pro=8, pro_price_monthly=299, boost_price_weekly=99 WHERE id=1;
+
+-- 21. Task 12 lockdown checks: view must NOT be selectable by app roles
+SELECT grantee, privilege_type FROM information_schema.role_table_grants
+WHERE table_schema='public' AND table_name='platform_revenue_by_month';
+-- Expect: no rows for anon/authenticated.
+
+-- 22. platform_settings must have no direct write path for app roles
+SELECT grantee, privilege_type FROM information_schema.role_table_grants
+WHERE table_schema='public' AND table_name='platform_settings'
+  AND privilege_type IN ('INSERT','UPDATE','DELETE');
+-- Expect: no rows for anon/authenticated.
+
+-- 23. Verify fee trigger exists and booking fee columns populated
+SELECT trigger_name FROM information_schema.triggers
+WHERE event_object_schema='public' AND event_object_table='bookings'
+  AND trigger_name IN ('trg_z_bookings_set_fees','trg_bookings_fees_immutable');
+SELECT count(*) FILTER (WHERE platform_fee IS NOT NULL) AS with_fees, count(*) AS total
+FROM public.bookings;

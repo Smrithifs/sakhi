@@ -1815,21 +1815,19 @@ ALTER TABLE public.bookings
 -- ── 7. fee trigger (trg_z_ prefix => fires after price/availability triggers) ──
 CREATE OR REPLACE FUNCTION public.bookings_set_fees()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE s public.platform_settings; pct NUMERIC; comm NUMERIC;
+DECLARE s public.platform_settings; comm NUMERIC;
 BEGIN
   SELECT * INTO s FROM public.platform_settings WHERE id = 1;
   IF NOT FOUND OR COALESCE(NEW.total_price, 0) = 0 THEN
     NEW.platform_fee := 0; NEW.fee_pct := 0; NEW.commission_pct := 0;
-    NEW.commission_amount := 0; NEW.provider_net := NEW.total_price; NEW.customer_total := NEW.total_price;
+    NEW.commission_amount := 0; NEW.provider_net := COALESCE(NEW.total_price, 0);
+    NEW.customer_total := COALESCE(NEW.total_price, 0);
     RETURN NEW;
   END IF;
-  IF NEW.recurrence_group_id IS NOT NULL THEN
-    NEW.fee_pct := s.fee_pct_recurring;
-    comm := s.commission_pct_pro;
-  ELSE
-    NEW.fee_pct := s.fee_pct_single;
-  END IF;
-  IF public.provider_plan(NEW.provider_id) = 'pro' THEN comm := s.commission_pct_pro; END IF;
+  NEW.fee_pct := CASE WHEN NEW.recurrence_group_id IS NOT NULL
+                      THEN s.fee_pct_recurring ELSE s.fee_pct_single END;
+  comm := CASE WHEN public.provider_plan(NEW.provider_id) = 'pro'
+               THEN s.commission_pct_pro ELSE s.commission_pct_free END;
   NEW.commission_pct := comm;
   NEW.platform_fee := round(LEAST(GREATEST(NEW.total_price * NEW.fee_pct / 100, s.fee_min), s.fee_max), 2);
   NEW.commission_amount := round(NEW.total_price * comm / 100, 2);

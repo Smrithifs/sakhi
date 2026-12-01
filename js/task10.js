@@ -1,6 +1,6 @@
 // =============================================================
 // Sakhi — Task 10 Module: Packages, Add-ons, Availability & Earnings
-// Depends on: js/supabase-config.js, js/i18n.js
+// Depends on: js/supabase-config.js, js/labels.js
 // =============================================================
 
 const BOOKING_TIME_SLOTS = [
@@ -16,9 +16,6 @@ var serviceAddonsCache = {};   // { serviceId: [...] }
 var availabilityCache = {};    // { providerId: { avail: [...], timeOff: [...] } }
 var earningsChartMode = 'months'; // 'months' | 'weeks'
 
-function _t10(key, vars) {
-  return typeof t === 'function' ? t(key, vars) : key;
-}
 
 function _esc(str) {
   return typeof escapeHTML === 'function' ? escapeHTML(str) : String(str == null ? '' : str);
@@ -39,7 +36,7 @@ function formatLocalYYYYMMDD(d) {
 // ───────── PART B: Pure Package & Add-on Price Logic ─────────
 function computePackagePriceBreakdown({ hourlyPrice, serviceId, pkg, addons }) {
   const baseServicePrice = Number(hourlyPrice) || 0;
-  let baseLabel = _t10('hourly_rate_option');
+  let baseLabel = "Hourly rate";
   let basePrice = baseServicePrice;
 
   if (pkg) {
@@ -122,7 +119,7 @@ function getServicePackageChipHTML(serviceId) {
   const pkgs = getActivePackages(serviceId);
   if (!pkgs.length) return '';
   const minPrice = Math.min(...pkgs.map(p => Number(p.price) || 0));
-  return `<span class="pk-card-chip">${_esc(_t10('packages_chip'))} · ${_esc(_t10('from_price', { price: minPrice }))}</span>`;
+  return `<span class="pk-card-chip">${_esc("📦 Packages")} · ${_esc(`from ₹${price}`)}</span>`;
 }
 
 // Detail page package + add-on selector
@@ -150,12 +147,12 @@ function task10RenderPackageSelector(p) {
   let html = '';
   if (pkgs.length) {
     html += `<div class="form-group" style="margin-bottom:10px;">
-      <label class="form-label">${_esc(_t10('choose_package'))}</label>
+      <label class="form-label">${_esc("📦 Choose a Package (Optional)")}</label>
       <div class="pk-options">
         <label class="pk-option-card active" data-pkg-id="">
           <input type="radio" name="detailPackage" value="" checked onchange="task10OnPackageChange()">
           <div class="pk-opt-body">
-            <div class="pk-opt-top"><span>${_esc(_t10('hourly_rate_option'))}</span><strong>₹${Number(p.price) || 0}</strong></div>
+            <div class="pk-opt-top"><span>${_esc("Hourly rate")}</span><strong>₹${Number(p.price) || 0}</strong></div>
           </div>
         </label>
         ${pkgs.map(pk => `
@@ -174,7 +171,7 @@ function task10RenderPackageSelector(p) {
 
   if (addons.length) {
     html += `<div class="form-group" style="margin-bottom:10px;">
-      <label class="form-label">${_esc(_t10('choose_addons'))}</label>
+      <label class="form-label">${_esc("➕ Add-ons (Optional)")}</label>
       <div class="pk-addons-list">
         ${addons.map(a => `
           <label class="pk-addon-row">
@@ -222,7 +219,7 @@ function task10OnPackageChange() {
       addons: chosenAddons
     });
   } catch (e) {
-    bd = { base_label: _t10('hourly_rate_option'), base_price: detailPackageSelection.hourlyPrice, addons: [], total: detailPackageSelection.hourlyPrice };
+    bd = { base_label: "Hourly rate", base_price: detailPackageSelection.hourlyPrice, addons: [], total: detailPackageSelection.hourlyPrice };
   }
 
   // Sync recurring series unit price if Task 9 is active
@@ -234,11 +231,11 @@ function task10OnPackageChange() {
   const box = document.getElementById('pkBreakdownBox');
   if (box) {
     box.innerHTML = `
-      <div class="pk-bd-title">${_esc(_t10('price_breakdown_title'))}</div>
+      <div class="pk-bd-title">${_esc("Price Breakdown")}</div>
       <div class="pk-bd-row"><span>${_esc(bd.base_label)}</span><span>₹${bd.base_price}</span></div>
       ${bd.addons.map(a => `<div class="pk-bd-row"><span>+ ${_esc(a.name)}</span><span>₹${a.price}</span></div>`).join('')}
-      <div class="pk-bd-total"><span>${_esc(_t10('total_label'))}</span><span>₹${bd.total}</span></div>
-      <div class="pk-bd-note">${_esc(_t10('estimated_total_note'))}</div>
+      <div class="pk-bd-total"><span>${_esc("Total")}</span><span>₹${bd.total}</span></div>
+      <div class="pk-bd-note">${_esc("Estimated total; final price is confirmed by the system.")}</div>
     `;
   }
 }
@@ -301,7 +298,7 @@ function renderPackagesModalBody() {
 
   body.innerHTML = `
     <div style="margin-bottom:20px;">
-      <h4 style="font-size:15px;font-weight:700;margin-bottom:10px;">${_esc(_t10('packages_tab'))}</h4>
+      <h4 style="font-size:15px;font-weight:700;margin-bottom:10px;">${_esc("Packages (max 6 active)")}</h4>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
         ${pkgs.length === 0 ? `<div style="font-size:13px;color:var(--text-muted);">No packages yet.</div>` : pkgs.map(pk => `
           <div class="pk-mgr-item">
@@ -310,42 +307,42 @@ function renderPackagesModalBody() {
               ${pk.description ? `<div style="font-size:12px;color:var(--text-muted);">${_esc(pk.description)}</div>` : ''}
             </div>
             <button type="button" onclick="togglePackageStatus('${pk.id}', ${!pk.is_active})" class="pk-mgr-toggle ${pk.is_active ? 'on' : 'off'}">
-              ${pk.is_active ? _esc(_t10('deactivate_btn')) : _esc(_t10('activate_btn'))}
+              ${pk.is_active ? _esc("Deactivate") : _esc("Activate")}
             </button>
           </div>
         `).join('')}
       </div>
       <form onsubmit="handleAddPackage(event)" style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid var(--border);">
         <div class="form-row">
-          <div class="form-group"><label class="form-label">${_esc(_t10('package_name'))}</label><input class="form-input" id="pkNewName" required></div>
-          <div class="form-group"><label class="form-label">${_esc(_t10('price_inr'))}</label><input class="form-input" type="number" min="0" step="1" id="pkNewPrice" required></div>
+          <div class="form-group"><label class="form-label">${_esc("Package Name *")}</label><input class="form-input" id="pkNewName" required></div>
+          <div class="form-group"><label class="form-label">${_esc("Price (₹) *")}</label><input class="form-input" type="number" min="0" step="1" id="pkNewPrice" required></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">${_esc(_t10('duration_hours'))}</label><input class="form-input" type="number" min="0.5" step="0.5" id="pkNewDur"></div>
-          <div class="form-group"><label class="form-label">${_esc(_t10('description_label'))}</label><input class="form-input" id="pkNewDesc"></div>
+          <div class="form-group"><label class="form-label">${_esc("Duration (hrs)")}</label><input class="form-input" type="number" min="0.5" step="0.5" id="pkNewDur"></div>
+          <div class="form-group"><label class="form-label">${_esc("Description")}</label><input class="form-input" id="pkNewDesc"></div>
         </div>
-        <button type="submit" class="btn-primary" style="padding:8px 14px;font-size:13px;">${_esc(_t10('add_package'))}</button>
+        <button type="submit" class="btn-primary" style="padding:8px 14px;font-size:13px;">${_esc("➕ Add Package")}</button>
       </form>
     </div>
 
     <div>
-      <h4 style="font-size:15px;font-weight:700;margin-bottom:10px;">${_esc(_t10('addons_tab'))}</h4>
+      <h4 style="font-size:15px;font-weight:700;margin-bottom:10px;">${_esc("Add-ons (max 8 active)")}</h4>
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
         ${addons.length === 0 ? `<div style="font-size:13px;color:var(--text-muted);">No add-ons yet.</div>` : addons.map(a => `
           <div class="pk-mgr-item">
             <div style="font-weight:700;font-size:14px;">${_esc(a.name)} — +₹${Number(a.price) || 0}</div>
             <button type="button" onclick="toggleAddonStatus('${a.id}', ${!a.is_active})" class="pk-mgr-toggle ${a.is_active ? 'on' : 'off'}">
-              ${a.is_active ? _esc(_t10('deactivate_btn')) : _esc(_t10('activate_btn'))}
+              ${a.is_active ? _esc("Deactivate") : _esc("Activate")}
             </button>
           </div>
         `).join('')}
       </div>
       <form onsubmit="handleAddAddon(event)" style="background:var(--bg);padding:12px;border-radius:12px;border:1px solid var(--border);">
         <div class="form-row">
-          <div class="form-group"><label class="form-label">${_esc(_t10('addon_name'))}</label><input class="form-input" id="adNewName" required></div>
-          <div class="form-group"><label class="form-label">${_esc(_t10('price_inr'))}</label><input class="form-input" type="number" min="0" step="1" id="adNewPrice" required></div>
+          <div class="form-group"><label class="form-label">${_esc("Add-on Name *")}</label><input class="form-input" id="adNewName" required></div>
+          <div class="form-group"><label class="form-label">${_esc("Price (₹) *")}</label><input class="form-input" type="number" min="0" step="1" id="adNewPrice" required></div>
         </div>
-        <button type="submit" class="btn-primary" style="padding:8px 14px;font-size:13px;">${_esc(_t10('add_addon'))}</button>
+        <button type="submit" class="btn-primary" style="padding:8px 14px;font-size:13px;">${_esc("➕ Add Add-on")}</button>
       </form>
     </div>
   `;
@@ -497,8 +494,8 @@ async function task10UpdateDetailSlots(providerId, dateStr) {
   const prevVal = selectEl.value;
   selectEl.innerHTML = res.slots.map(s => {
     const suffix = s.reason === 'unavailable' || s.reason === 'on_leave'
-      ? ` ${_t10('slot_unavailable_suffix')}`
-      : (s.reason === 'booked' ? ` ${_t10('slot_booked_suffix')}` : '');
+      ? ` ${"(Unavailable)"}`
+      : (s.reason === 'booked' ? ` ${"(Booked)"}` : '');
     return `<option value="${_esc(s.slot)}" ${!s.available ? 'disabled' : ''}>${_esc(s.slot + suffix)}</option>`;
   }).join('');
 
@@ -512,7 +509,7 @@ async function task10UpdateDetailSlots(providerId, dateStr) {
   if (noteEl) {
     if (res.isDayOff) {
       noteEl.style.display = 'block';
-      noteEl.textContent = _t10('provider_on_leave_date') + (res.offReason ? ` (${res.offReason})` : '');
+      noteEl.textContent = "Provider is on leave on this date." + (res.offReason ? ` (${res.offReason})` : '');
     } else {
       noteEl.style.display = 'none';
       noteEl.textContent = '';
@@ -547,10 +544,10 @@ async function task10RenderAvailabilityCard(mountEl) {
     <div class="av-card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
         <div>
-          <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin:0;">${_esc(_t10('my_availability_title'))}</h3>
-          <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">${_esc(_t10('availability_hint'))}</p>
+          <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin:0;">${_esc("🗓️ My Availability")}</h3>
+          <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">${_esc("If you set no availability, customers can book any slot.")}</p>
         </div>
-        <button type="button" id="avSaveBtn" onclick="task10SaveAvailability()" class="btn-primary" style="padding:8px 16px;font-size:13px;">${_esc(_t10('save_availability'))}</button>
+        <button type="button" id="avSaveBtn" onclick="task10SaveAvailability()" class="btn-primary" style="padding:8px 16px;font-size:13px;">${_esc("💾 Save Availability")}</button>
       </div>
       <div class="av-grid-wrap">
         <table class="av-grid">
@@ -564,15 +561,15 @@ async function task10RenderAvailabilityCard(mountEl) {
           <tbody>
             ${weekdaysOrder.map(dow => `
               <tr>
-                <td class="av-day-label">${_esc(typeof tWeekday === 'function' ? tWeekday(dow) : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dow])}</td>
+                <td class="av-day-label">${_esc(weekdayLabel(dow))}</td>
                 ${BOOKING_TIME_SLOTS.map(slot => {
                   const key = `${dow}|${slot}`;
                   const on = activeSet.has(key);
                   return `<td><button type="button" class="av-cell ${on ? 'active' : ''}" data-dow="${dow}" data-slot="${_esc(slot)}" onclick="this.classList.toggle('active')">${on ? '✓' : '—'}</button></td>`;
                 }).join('')}
                 <td class="av-day-actions">
-                  <button type="button" onclick="task10SetDayAvailability(${dow}, true)">${_esc(_t10('select_all_day'))}</button>
-                  <button type="button" onclick="task10SetDayAvailability(${dow}, false)">${_esc(_t10('clear_day'))}</button>
+                  <button type="button" onclick="task10SetDayAvailability(${dow}, true)">${_esc("All")}</button>
+                  <button type="button" onclick="task10SetDayAvailability(${dow}, false)">${_esc("Clear")}</button>
                 </td>
               </tr>
             `).join('')}
@@ -581,17 +578,17 @@ async function task10RenderAvailabilityCard(mountEl) {
       </div>
 
       <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
-        <h4 style="font-size:15px;font-weight:700;margin-bottom:10px;">${_esc(_t10('days_off_title'))}</h4>
+        <h4 style="font-size:15px;font-weight:700;margin-bottom:10px;">${_esc("🏖️ Days Off")}</h4>
         <form onsubmit="task10AddDayOff(event)" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           <input type="date" id="avOffDate" class="form-input" min="${todayStr}" required style="flex:1;min-width:140px;">
-          <input type="text" id="avOffReason" class="form-input" placeholder="${_esc(_t10('reason_optional'))}" style="flex:2;min-width:160px;">
-          <button type="submit" class="btn-outline" style="color:var(--primary);border-color:var(--primary);padding:8px 14px;">${_esc(_t10('add_day_off'))}</button>
+          <input type="text" id="avOffReason" class="form-input" placeholder="${_esc("Reason (optional)")}" style="flex:2;min-width:160px;">
+          <button type="submit" class="btn-outline" style="color:var(--primary);border-color:var(--primary);padding:8px 14px;">${_esc("Add Day Off")}</button>
         </form>
         <div class="av-off-list">
-          ${data.timeOff.length === 0 ? `<div style="font-size:13px;color:var(--text-muted);">${_esc(_t10('no_days_off'))}</div>` : data.timeOff.map(o => `
+          ${data.timeOff.length === 0 ? `<div style="font-size:13px;color:var(--text-muted);">${_esc("No upcoming days off scheduled.")}</div>` : data.timeOff.map(o => `
             <div class="av-off-chip">
-              <span>📅 ${typeof formatLocalDate === 'function' ? formatLocalDate(o.off_date) : _esc(o.off_date)}${o.reason ? ' · ' + _esc(o.reason) : ''}</span>
-              <button type="button" onclick="task10RemoveDayOff('${o.id}')">${_esc(_t10('remove_btn'))}</button>
+              <span>📅 ${typeof formatLocalDate === 'function' ? formatDateLocal(o.off_date) : _esc(o.off_date)}${o.reason ? ' · ' + _esc(o.reason) : ''}</span>
+              <button type="button" onclick="task10RemoveDayOff('${o.id}')">${_esc("Remove")}</button>
             </div>
           `).join('')}
         </div>
@@ -798,9 +795,9 @@ function task10RenderEarningsHTML(bookings, loading) {
   if (!stats.hasData) {
     return `
       <div class="er-card">
-        <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:8px;">${_esc(_t10('earnings_title'))}</h3>
+        <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin-bottom:8px;">${_esc("📊 Earnings")}</h3>
         <div style="text-align:center;padding:28px 16px;color:var(--text-muted);font-size:14px;background:var(--bg);border-radius:12px;">
-          📊 ${_esc(_t10('no_earnings_yet'))}
+          📊 ${_esc("No completed bookings yet — earnings will appear here once you complete your first booking.")}
         </div>
       </div>
     `;
@@ -818,48 +815,48 @@ function task10RenderEarningsHTML(bookings, loading) {
     : '';
 
   const busiestLabel = typeof tWeekday === 'function'
-    ? tWeekday(stats.busiestDay)
+    ? weekdayLabel(stats.busiestDay)
     : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][stats.busiestDay];
 
   return `
     <div class="er-card">
       <div class="er-header">
         <div>
-          <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin:0;">${_esc(_t10('earnings_title'))}</h3>
+          <h3 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin:0;">${_esc("📊 Earnings")}</h3>
           <div class="er-legend">
-            <span><i style="background:var(--primary);"></i> ${_esc(_t10('paid_label'))}</span>
-            <span><i style="background:var(--accent);"></i> ${_esc(_t10('unpaid_label'))}</span>
+            <span><i style="background:var(--primary);"></i> ${_esc("Paid")}</span>
+            <span><i style="background:var(--accent);"></i> ${_esc("Unpaid")}</span>
           </div>
         </div>
         <div class="er-toggle">
           <button type="button" class="filter-chip ${earningsMeasure === 'net' ? 'active' : ''}" onclick="task10SetEarningsMeasure('net')">Net</button>
           <button type="button" class="filter-chip ${earningsMeasure === 'gross' ? 'active' : ''}" onclick="task10SetEarningsMeasure('gross')">Gross</button>
-          <button type="button" class="filter-chip ${earningsChartMode === 'months' ? 'active' : ''}" onclick="task10SetEarningsMode('months')">${_esc(_t10('last_6_months'))}</button>
-          <button type="button" class="filter-chip ${earningsChartMode === 'weeks' ? 'active' : ''}" onclick="task10SetEarningsMode('weeks')">${_esc(_t10('last_8_weeks'))}</button>
+          <button type="button" class="filter-chip ${earningsChartMode === 'months' ? 'active' : ''}" onclick="task10SetEarningsMode('months')">${_esc("Last 6 months")}</button>
+          <button type="button" class="filter-chip ${earningsChartMode === 'weeks' ? 'active' : ''}" onclick="task10SetEarningsMode('weeks')">${_esc("Last 8 weeks")}</button>
         </div>
       </div>
 
       <div class="er-summary-grid">
         <div class="er-stat">
-          <div class="er-stat-lbl">${_esc(_t10('this_month'))}</div>
+          <div class="er-stat-lbl">${_esc("This Month")}</div>
           <div class="er-stat-val">₹${stats.thisMonth} ${pctBadge}</div>
         </div>
         <div class="er-stat">
-          <div class="er-stat-lbl">${_esc(_t10('last_month'))}</div>
+          <div class="er-stat-lbl">${_esc("Last Month")}</div>
           <div class="er-stat-val">₹${stats.lastMonth}</div>
         </div>
         <div class="er-stat">
-          <div class="er-stat-lbl">${_esc(_t10('best_service'))}</div>
+          <div class="er-stat-lbl">${_esc("Best Service")}</div>
           <div class="er-stat-val" style="font-size:14px;">${_esc(stats.bestService || '—')}</div>
         </div>
         <div class="er-stat">
-          <div class="er-stat-lbl">${_esc(_t10('busiest_day'))}</div>
+          <div class="er-stat-lbl">${_esc("Busiest Day")}</div>
           <div class="er-stat-val" style="font-size:15px;">${_esc(busiestLabel)}</div>
         </div>
       </div>
 
       <div class="er-svg-wrap">
-        <svg viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="${_esc(_t10('earnings_title'))}: ₹${stats.thisMonth} ${_esc(_t10('this_month'))}">
+        <svg viewBox="0 0 ${svgW} ${svgH}" role="img" aria-label="${_esc("📊 Earnings")}: ₹${stats.thisMonth} ${_esc("This Month")}">
           <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1"/>
           <line x1="${padL}" y1="${padT + plotH}" x2="${svgW - padR}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1"/>
           <text x="${padL - 6}" y="${padT + 8}" text-anchor="end" font-size="10" fill="var(--text-muted)">₹${maxVal}</text>
@@ -873,7 +870,7 @@ function task10RenderEarningsHTML(bookings, loading) {
             const yUnpaid = yPaid - unpaidH;
             return `
               <g>
-                <title>${_esc(b.label)}: ₹${b.total} (${_esc(_t10('paid_label'))} ₹${b.paid}, ${_esc(_t10('unpaid_label'))} ₹${b.unpaid})</title>
+                <title>${_esc(b.label)}: ₹${b.total} (${_esc("Paid")} ₹${b.paid}, ${_esc("Unpaid")} ₹${b.unpaid})</title>
                 ${paidH > 0 ? `<rect x="${x}" y="${yPaid}" width="${barW}" height="${paidH}" rx="3" fill="var(--primary)"/>` : ''}
                 ${unpaidH > 0 ? `<rect x="${x}" y="${yUnpaid}" width="${barW}" height="${unpaidH}" rx="3" fill="var(--accent)"/>` : ''}
                 <text x="${x + barW / 2}" y="${padT + plotH + 16}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${_esc(b.label)}</text>
@@ -882,7 +879,7 @@ function task10RenderEarningsHTML(bookings, loading) {
           }).join('')}
         </svg>
         <table class="sr-only">
-          <caption>${_esc(_t10('earnings_title'))}</caption>
+          <caption>${_esc("📊 Earnings")}</caption>
           <thead><tr><th>Period</th><th>Paid</th><th>Unpaid</th><th>Total</th></tr></thead>
           <tbody>
             ${stats.buckets.map(b => `<tr><td>${_esc(b.label)}</td><td>₹${b.paid}</td><td>₹${b.unpaid}</td><td>₹${b.total}</td></tr>`).join('')}

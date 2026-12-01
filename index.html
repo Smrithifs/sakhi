@@ -6,6 +6,13 @@
 <title>Sakhi — Your Trusted Helper Network</title>
 <meta name="description" content="Sakhi connects Indian households with verified, background-checked domestic helpers for cooking, cleaning, childcare, tutoring, elder care, beauty and wellness services.">
 <meta name="theme-color" content="#c2185b">
+<meta name="description" content="Sakhi connects you with verified local helpers for cleaning, cooking, childcare, elderly care, tutoring, beauty and yoga. Book safely, pay after service.">
+<link rel="canonical" href="https://smrithifs.github.io/sakhi/">
+<meta property="og:title" content="Sakhi — Trusted Home Services">
+<meta property="og:description" content="Verified local helpers for your home. Book, relax, review.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://smrithifs.github.io/sakhi/">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -149,21 +156,6 @@ body {
 }
 
 /* Language Switcher */
-.lang-switcher {
-  padding: 10px 16px;
-  border-top: 1px solid var(--border);
-  margin-top: 4px;
-}
-.lang-title { font-size: 10px; font-weight: 700; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
-.lang-grid { display: flex; flex-wrap: wrap; gap: 6px; }
-.lang-btn {
-  padding: 5px 10px; border-radius: 8px; border: 1.5px solid var(--border);
-  font-size: 12px; font-weight: 500; cursor: pointer;
-  background: #fff; color: var(--text-muted);
-  transition: all var(--transition); font-family: 'DM Sans', sans-serif;
-}
-.lang-btn:hover { border-color: var(--primary); color: var(--primary); }
-.lang-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
 
 /* Profile */
 .sidebar-profile {
@@ -1164,14 +1156,7 @@ html { scroll-behavior: smooth; }
     </div>
   </div>
 
-  <div class="lang-switcher">
-    <div class="lang-title">🌐 Language</div>
-    <div class="lang-grid">
-      <button class="lang-btn active" onclick="switchLang('en')">English</button>
-      <button class="lang-btn" onclick="switchLang('hi')">हिन्दी</button>
-      <button class="lang-btn" onclick="switchLang('kn')">ಕನ್ನಡ</button>
-    </div>
-  </div>
+  
 
   <div class="sidebar-profile" onclick="navigate('profile')">
     <div class="profile-avatar">👩</div>
@@ -1186,7 +1171,7 @@ html { scroll-behavior: smooth; }
 <!-- TOP NAV (Mobile) -->
 <header class="top-nav" id="topNav">
   <div class="logo-text">🌸 Sakhi</div>
-  <div style="display:flex;align-items:center;gap:8px;"><select class="form-input" style="width:auto;padding:6px 10px;font-size:12px;" onchange="setLanguage(this.value)" aria-label="Language"><option value="en">EN</option><option value="hi">हिं</option><option value="kn">ಕ</option></select></div><div class="top-search">
+  <div class="top-search">
     <span>🔍</span>
     <input type="text" id="mobileSearch" placeholder="Search..." oninput="handleSearch(this.value)">
   </div>
@@ -1194,6 +1179,7 @@ html { scroll-behavior: smooth; }
 </header>
 
 <!-- MAIN -->
+<div id="demoBanner" style="background:#fff3e0;color:#e65100;font-size:12.5px;font-weight:600;text-align:center;padding:8px 14px;border-bottom:1px solid #ffcc80;">Demo project — no real payments, background checks or emergency dispatch.</div>
 <main class="main" id="mainContent">
 
   <!-- LANDING PAGE (logged-out visitors) -->
@@ -1211,7 +1197,7 @@ html { scroll-behavior: smooth; }
             <a href="#lp-services">Services</a>
             <a href="#lp-providers">For providers</a>
           </div>
-          <div class="lp-nav-cta"><select class="form-input" style="width:auto;padding:6px 10px;font-size:12px;" onchange="setLanguage(this.value)" aria-label="Language"><option value="en">EN</option><option value="hi">हिं</option><option value="kn">ಕ</option></select>
+          <div class="lp-nav-cta">
             <button class="lp-btn-outline" onclick="navigate('login')">Sign In</button>
             <button class="lp-btn-primary" onclick="navigate('signup')">Get Started</button>
           </div>
@@ -1351,6 +1337,11 @@ html { scroll-behavior: smooth; }
           <a href="#" onclick="event.preventDefault();navigate('browse')">Browse Services</a>
           <a href="#" onclick="event.preventDefault();navigate('login')">Sign In</a>
           <a href="#" onclick="event.preventDefault();goProviderSignup()">Join as Provider</a>
+          <a href="#" onclick="event.preventDefault();openLegal('about')">About</a>
+          <a href="#" onclick="event.preventDefault();openLegal('fees')">Fees</a>
+          <a href="#" onclick="event.preventDefault();openLegal('safety')">Safety</a>
+          <a href="#" onclick="event.preventDefault();openLegal('terms')">Terms</a>
+          <a href="#" onclick="event.preventDefault();openLegal('privacy')">Privacy</a>
         </nav>
         <div class="lp-footer-copy">© 2026 Sakhi Helper Network. All rights reserved.</div>
       </div>
@@ -2212,6 +2203,7 @@ function sendChatMsg(msg) {
 }
 </script>
 <script src="js/vendor/supabase.js?v=14"></script>
+<script src="js/labels.js?v=14"></script>
 <script src="js/supabase-config.js?v=14"></script>
 <script src="js/auth.js?v=14"></script>
 <script src="js/services.js?v=14"></script>
@@ -2219,8 +2211,40 @@ function sendChatMsg(msg) {
 <script src="js/reviews.js?v=14"></script>
 <script src="js/task8.js?v=14"></script>
 <script src="js/task9.js?v=14"></script>
-<script src="js/i18n.js?v=14"></script>
 <script src="js/task10.js?v=14"></script>
 <script src="js/task11.js?v=14"></script>
+<script>
+// Global error guard — one friendly toast, details to console
+window.addEventListener('error', function(e){ try{ console.error('[Sakhi]', e.message, e.filename, e.lineno); if(typeof showToast==='function') showToast('⚠️','Something went wrong. Please refresh.'); }catch(_){} });
+window.addEventListener('unhandledrejection', function(e){ try{ console.error('[Sakhi] unhandled rejection:', e.reason); if(typeof showToast==='function' && !/AbortError|timeout/i.test(String(e.reason&&e.reason.message||e.reason))) showToast('⚠️','Something went wrong. Please try again.'); }catch(_){} });
+// PWA: register service worker safely (never caches Supabase/API)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function(e){ console.warn('[Sakhi] SW register failed:', e); });
+  });
+}
+</script>
+<!-- LEGAL / INFO MODAL -->
+<div id="legalModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1100;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:var(--card-radius);max-width:560px;width:100%;max-height:82vh;overflow-y:auto;padding:26px;box-shadow:var(--shadow-lg);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 id="legalTitle" style="font-family:'Playfair Display',serif;font-size:19px;font-weight:800;margin:0;"></h3>
+      <button onclick="closeLegal()" aria-label="Close" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-muted);">×</button>
+    </div>
+    <div id="legalBody" style="font-size:13.5px;line-height:1.7;color:var(--text);"></div>
+  </div>
+</div>
+<script>
+var LEGAL_PAGES={
+ about:{t:'About Sakhi',b:'<p>Sakhi is a demo project connecting households with local helpers for cleaning, cooking, childcare, elderly care, tutoring, beauty and yoga.</p><p><strong>Demo only:</strong> no real payments, background checks, or emergency dispatch.</p>'},
+ fees:{t:'How fees work',b:'<p>Customers pay a small platform fee (~3%, 1.5% on weekly series). Providers pay a commission (12% Free / 8% Pro). Sakhi Pro is a fictional ₹299/month plan; boosts are ₹99/week demo.</p><p>All amounts are computed by database triggers — the UI only shows estimates.</p>'},
+ safety:{t:'Safety & Trust',b:'<p>Verified badges, ID review (manual, demo), emergency contacts, booking timelines and an SOS button that dials 112.</p><p><strong>Limitations:</strong> this is not a background check and not a substitute for emergency services. Sakhi does not contact authorities automatically.</p>'},
+ terms:{t:'Terms of Use',b:'<p>Demo project. By using Sakhi you agree to treat all providers and data as fictional demo content. No real services are booked and no money changes hands.</p>'},
+ privacy:{t:'Privacy Policy',b:'<p>We store only what the app needs: profile, bookings, reviews, and (for providers) verification documents in private storage. Emergency contacts are visible only to their owner. Demo data may be reset at any time.</p>'}
+};
+function openLegal(k){var p=LEGAL_PAGES[k];if(!p)return;document.getElementById('legalTitle').textContent=p.t;document.getElementById('legalBody').innerHTML=p.b;document.getElementById('legalModal').style.display='flex';}
+function closeLegal(){document.getElementById('legalModal').style.display='none';}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLegal();});
+</script>
 </body>
 </html>

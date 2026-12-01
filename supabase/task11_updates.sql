@@ -186,21 +186,19 @@ ALTER TABLE public.bookings
 -- ── 7. fee trigger (trg_z_ prefix => fires after price/availability triggers) ──
 CREATE OR REPLACE FUNCTION public.bookings_set_fees()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE s public.platform_settings; pct NUMERIC; comm NUMERIC;
+DECLARE s public.platform_settings; comm NUMERIC;
 BEGIN
   SELECT * INTO s FROM public.platform_settings WHERE id = 1;
   IF NOT FOUND OR COALESCE(NEW.total_price, 0) = 0 THEN
     NEW.platform_fee := 0; NEW.fee_pct := 0; NEW.commission_pct := 0;
-    NEW.commission_amount := 0; NEW.provider_net := NEW.total_price; NEW.customer_total := NEW.total_price;
+    NEW.commission_amount := 0; NEW.provider_net := COALESCE(NEW.total_price, 0);
+    NEW.customer_total := COALESCE(NEW.total_price, 0);
     RETURN NEW;
   END IF;
-  IF NEW.recurrence_group_id IS NOT NULL THEN
-    NEW.fee_pct := s.fee_pct_recurring;
-    comm := s.commission_pct_pro;
-  ELSE
-    NEW.fee_pct := s.fee_pct_single;
-  END IF;
-  IF public.provider_plan(NEW.provider_id) = 'pro' THEN comm := s.commission_pct_pro; END IF;
+  NEW.fee_pct := CASE WHEN NEW.recurrence_group_id IS NOT NULL
+                      THEN s.fee_pct_recurring ELSE s.fee_pct_single END;
+  comm := CASE WHEN public.provider_plan(NEW.provider_id) = 'pro'
+               THEN s.commission_pct_pro ELSE s.commission_pct_free END;
   NEW.commission_pct := comm;
   NEW.platform_fee := round(LEAST(GREATEST(NEW.total_price * NEW.fee_pct / 100, s.fee_min), s.fee_max), 2);
   NEW.commission_amount := round(NEW.total_price * comm / 100, 2);
@@ -249,23 +247,45 @@ WHERE s.id = 1 AND b.platform_fee IS NULL AND COALESCE(b.total_price, 0) > 0;
 COMMIT;
 
 -- ── 10. Admin revenue (function only; view stays internal) ──
-CREATE OR REPLACE VIEW public.platform_revenue_by_month AS
-SELECT
-  to_char(b.booking_date::date, 'YYYY-MM') AS month,
-  count(*) FILTER (WHERE b.status = 'completed') AS completed_bookings,
-  COALESCE(sum(b.total_price) FILTER (WHERE b.status = 'completed'), 0) AS gross_service_amount,
-  COALESCE(sum(b.platform_fee) FILTER (WHERE b.status = 'completed'), 0) AS platform_fees,
-  COALESCE(sum(b.commission_amount) FILTER (WHERE b.status = 'completed'), 0) AS commission_total,
-  COALESCE((SELECT sum(amount) FROM public.platform_payments pp WHERE pp.kind = 'pro_plan' AND to_char(pp.created_at, 'YYYY-MM') = to_char(b.booking_date::date, 'YYYY-MM')), 0) AS pro_plan_revenue,
-  COALESCE((SELECT sum(amount) FROM public.platform_payments pp WHERE pp.kind = 'boost' AND to_char(pp.created_at, 'YYYY-MM') = to_char(b.booking_date::date, 'YYYY-MM')), 0) AS boost_revenue,
-  COALESCE(sum(b.platform_fee) FILTER (WHERE b.status = 'completed'), 0)
-    + COALESCE(sum(b.commission_amount) FILTER (WHERE b.status = 'completed'), 0)
-    + COALESCE((SELECT sum(amount) FROM public.platform_payments pp WHERE pp.kind = 'pro_plan' AND to_char(pp.created_at, 'YYYY-MM') = to_char(b.booking_date::date, 'YYYY-MM')), 0)
-    + COALESCE((SELECT sum(amount) FROM public.platform_payments pp WHERE pp.kind = 'boost' AND to_char(pp.created_at, 'YYYY-MM') = to_char(b.booking_date::date, 'YYYY-MM')), 0) AS total_revenue
-FROM public.bookings b
-GROUP BY to_char(b.booking_date::date, 'YYYY-MM');
+DROP FUNCTION IF EXISTS public.admin_revenue_summary(INTEGER);
+DROP VIEW IF EXISTS public.platform_revenue_by_month;
 
-CREATE OR REPLACE FUNCTION public.admin_revenue_summary(p_months INTEGER DEFAULT 6)
+CREATE VIEW public.platform_revenue_by_month AS
+WITH bk AS (
+  SELECT to_char(booking_date, 'YYYY-MM') AS month,
+         count(*) AS completed_bookings,
+         COALESCE(sum(total_price), 0) AS gross_service_amount,
+         COALESCE(sum(platform_fee), 0) AS platform_fees,
+         COALESCE(sum(commission_amount), 0) AS commission_total
+  FROM public.bookings
+  WHERE status = 'completed'
+  GROUP BY 1
+),
+pay AS (
+  SELECT to_char(created_at, 'YYYY-MM') AS month,
+         COALESCE(sum(amount) FILTER (WHERE kind = 'pro_plan'), 0) AS pro_plan_revenue,
+         COALESCE(sum(amount) FILTER (WHERE kind = 'boost'), 0) AS boost_revenue
+  FROM public.platform_payments
+  GROUP BY 1
+),
+months AS (SELECT month FROM bk UNION SELECT month FROM pay)
+SELECT m.month,
+       COALESCE(bk.completed_bookings, 0)::bigint AS completed_bookings,
+       COALESCE(bk.gross_service_amount, 0) AS gross_service_amount,
+       COALESCE(bk.platform_fees, 0) AS platform_fees,
+       COALESCE(bk.commission_total, 0) AS commission_total,
+       COALESCE(pay.pro_plan_revenue, 0) AS pro_plan_revenue,
+       COALESCE(pay.boost_revenue, 0) AS boost_revenue,
+       COALESCE(bk.platform_fees, 0) + COALESCE(bk.commission_total, 0)
+         + COALESCE(pay.pro_plan_revenue, 0) + COALESCE(pay.boost_revenue, 0) AS total_revenue
+FROM months m
+LEFT JOIN bk  ON bk.month  = m.month
+LEFT JOIN pay ON pay.month = m.month;
+
+-- The view bypasses RLS, so lock it down: only the admin function may read it.
+REVOKE ALL ON public.platform_revenue_by_month FROM PUBLIC, anon, authenticated;
+
+CREATE FUNCTION public.admin_revenue_summary(p_months INTEGER DEFAULT 6)
 RETURNS SETOF public.platform_revenue_by_month
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public AS $$
 BEGIN
@@ -273,8 +293,5 @@ BEGIN
   RETURN QUERY SELECT * FROM public.platform_revenue_by_month
   ORDER BY month DESC LIMIT GREATEST(1, LEAST(COALESCE(p_months, 6), 24));
 END $$;
+REVOKE ALL ON FUNCTION public.admin_revenue_summary(INTEGER) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_revenue_summary(INTEGER) TO authenticated;
-
--- ── 11. Indexes ──
-CREATE INDEX IF NOT EXISTS idx_bookings_provider_status ON public.bookings(provider_id, status);
-CREATE INDEX IF NOT EXISTS idx_platform_payments_provider_created ON public.platform_payments(provider_id, created_at);

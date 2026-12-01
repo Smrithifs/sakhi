@@ -12,6 +12,8 @@
 
 BEGIN;
 
+SET LOCAL session_replication_role = replica;
+
 -- ── Pro subscriptions: providers 1-6 active, 7-8 expired ──
 INSERT INTO public.provider_subscriptions (provider_id, plan, started_at, expires_at) VALUES
   ('a0000000-0000-4000-8000-000000000001','pro', now() - interval '20 days', now() + interval '10 days'),
@@ -46,7 +48,6 @@ INSERT INTO public.platform_payments (provider_id, kind, amount, created_at) VAL
 ON CONFLICT DO NOTHING;
 
 -- ── Backfill fee columns on all bookings missing them (idempotent) ──
-SET LOCAL session_replication_role = replica;
 UPDATE public.bookings b SET
   platform_fee = CASE WHEN b.recurrence_group_id IS NOT NULL
     THEN round(LEAST(GREATEST(b.total_price * s.fee_pct_recurring / 100, s.fee_min), s.fee_max), 2)

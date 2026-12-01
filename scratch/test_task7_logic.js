@@ -573,18 +573,8 @@ test('task9 SQL: columns, check, index, immutable trigger, also_booked fn', () =
 
 
 console.log('\n[10] Task 10 i18n + packages + availability + earnings (logic only)');
-const i18n = require(path.join(ROOT, 'js', 'i18n.js'));
 const t10 = require(path.join(ROOT, 'js', 'task10.js'));
 
-test('i18n: en/hi/kn key parity', () => {
-  const en = Object.keys(i18n.DICT.en), hi = i18n.DICT.hi, kn = i18n.DICT.kn;
-  en.forEach(k => { assert.ok(k in hi, 'hi missing ' + k); assert.ok(k in kn, 'kn missing ' + k); });
-});
-test('i18n: t() fallback + interpolation', () => {
-  assert.strictEqual(i18n.t('nonexistent_key_xyz'), 'nonexistent_key_xyz');
-  const s = i18n.t('lang_changed');
-  assert.ok(typeof s === 'string' && s.length > 0);
-});
 test('computePackagePriceBreakdown variants', () => {
   const base = { hourlyPrice: 500, serviceId: 's1', pkg: null, addons: [] };
   const r0 = t10.computePackagePriceBreakdown(base);
@@ -660,15 +650,9 @@ test('timeout maps to friendly message', () => {
   const b = fs.readFileSync(path.join(ROOT, 'js', 'bookings.js'), 'utf8');
   assert.ok(b.includes('That took too long'), 'timeout mapping missing');
 });
-test('i18n validates saved language', () => {
-  const i = fs.readFileSync(path.join(ROOT, 'js', 'i18n.js'), 'utf8');
-  assert.ok(i.includes("['en','hi','kn'].includes(saved)"), 'lang validation missing');
-});
 
 
 console.log('\n[12] Task 11 business model (logic only)');
-const i18n2 = require(path.join(ROOT, 'js', 'i18n.js'));
-globalThis.DICT = i18n2.DICT; // let task11 inject keys
 globalThis.sbReady = () => false; globalThis.sbClient = null;
 const t11 = require(path.join(ROOT, 'js', 'task11.js'));
 const DEF = { fee_pct_single: 3, fee_pct_recurring: 1.5, fee_min: 5, fee_max: 29, commission_pct_free: 12, commission_pct_pro: 8, pro_price_monthly: 299, boost_price_weekly: 99 };
@@ -731,12 +715,6 @@ test('task11EarningsValue: net uses provider_net, gross uses total_price, legacy
   assert.strictEqual(t11.task11EarningsValue(legacy, 'net'), 500); // falls back, never NaN
 });
 
-test('task11 i18n keys injected with en/hi/kn parity', () => {
-  ['platform_fee','pro_plan_title','revenue_tab','demo_money_note','boost_listing'].forEach(k => {
-    assert.ok(k in i18n2.DICT.en && k in i18n2.DICT.hi && k in i18n2.DICT.kn, 'missing ' + k);
-  });
-});
-
 test('task11 SQL: tables, triggers, functions, fee columns', () => {
   const sql = fs.readFileSync(path.join(ROOT, 'supabase', 'task11_updates.sql'), 'utf8');
   for (const t of ['platform_settings','provider_subscriptions','platform_payments','provider_plan','pro_provider_ids','demo_upgrade_to_pro','demo_cancel_pro','demo_boost_listing','featured_until','platform_fee','commission_amount','provider_net','customer_total','trg_z_bookings_set_fees','trg_bookings_fees_immutable','trg_services_protect_featured','admin_revenue_summary','admin_update_platform_settings','platform_revenue_by_month']) {
@@ -745,6 +723,44 @@ test('task11 SQL: tables, triggers, functions, fee columns', () => {
   assert.ok(!sql.includes('CREATE OR REPLACE FUNCTION public.validate_booking_update'), 'must not rewrite validate_booking_update');
   const grants = fs.readFileSync(path.join(ROOT, 'supabase', 'grants.sql'), 'utf8');
   assert.ok(grants.includes('platform_settings') && grants.includes('admin_revenue_summary'));
+});
+
+
+console.log('\n[13] Task 12: i18n removal + polish (logic only)');
+const labels = require(path.join(ROOT, 'js', 'labels.js'));
+
+test('no i18n leftovers in js/ or index.html', () => {
+  const bad = [/\bt\('[a-z_]+'\)/, /_t10\(/, /_t11\(/, /data-i18n/, /setLanguage/, /applyTranslations/, /switchLang/, /lang-btn/, /js\/i18n\.js/];
+  const files = ['index.html', ...fs.readdirSync(path.join(ROOT,'js')).filter(f=>f.endsWith('.js')).map(f=>'js/'+f)];
+  for (const f of files) {
+    if (f === 'js/i18n.js') continue;
+    const src = fs.readFileSync(path.join(ROOT,f),'utf8');
+    for (const re of bad) assert.ok(!re.test(src), `${f} still references ${re}`);
+  }
+  assert.ok(!fs.existsSync(path.join(ROOT,'js','i18n.js')), 'js/i18n.js should be deleted');
+});
+
+test('shared formatters: formatINR, formatDateLocal, friendlyError', () => {
+  assert.strictEqual(labels.formatINR(1234), '₹1,234');
+  assert.strictEqual(labels.formatINR(0), '₹0');
+  assert.strictEqual(labels.formatINR(NaN), '₹0');
+  assert.strictEqual(labels.formatDateLocal('2026-12-08'), 'Tue, 8 Dec, 2026');
+  assert.strictEqual(labels.friendlyError(new Error('timeout')), 'That took too long. Please check your connection and try again.');
+  assert.ok(!/duplicate key/i.test(labels.friendlyError({code:'23505',message:'dup'})));
+  assert.ok(!/relation /i.test(labels.friendlyError(new Error('relation "x" does not exist'))));
+});
+
+test('service worker never caches Supabase/API', () => {
+  const sw = fs.readFileSync(path.join(ROOT,'sw.js'),'utf8');
+  assert.ok(sw.includes('supabase'), 'sw missing supabase guard');
+  assert.ok(sw.includes('/rest/') && sw.includes('/storage/'), 'sw missing API guards');
+  assert.ok(!/caches\.open[\s\S]*supabase\.co/.test(sw));
+});
+
+test('legal pages + demo banner + SEO meta present', () => {
+  assert.ok(html.includes('legalModal') && html.includes('openLegal'), 'legal modal missing');
+  assert.ok(html.includes('demoBanner'), 'demo banner missing');
+  assert.ok(html.includes('og:title') && html.includes('theme-color'), 'SEO meta missing');
 });
 
 console.log(`
